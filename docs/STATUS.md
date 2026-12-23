@@ -32,7 +32,7 @@ The hash has not been compared with an independent disc database.
 * **Race.** [first-race-win.inputs](../tests/first-race-win.inputs) goes from a clean boot through menus, story and briefing, drives the tofu delivery on Akina to its goal and opens the result: CLEAR, 1'58"750, water 61%, rank C. No missing code in 12,480 frames.
 * **Losing** was seen only on the translation: time up, result, retry menu.
 * **Replay.** The game's own replay of the race starts and pauses. It was not watched to the end.
-* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only.
+* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
 * **Repeatability.** 97 of 97 pictures up to the goal are identical in two clean boots on two builds (Vulkan, RTX 4000 SFF Ada, 1×).
 * **Renderers.** Software and Vulkan take the same number of guest cycles. Pictures differ by at most 2 of 255 levels over 28 from boot to menu and 3 of 255 over 5 in the race. Software hashes: [menu.sha256](../tests/menu.sha256), inputs in [menu.inputs](../tests/menu.inputs).
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
