@@ -39,8 +39,11 @@ def run(args, race, state, first, count, interpreted):
         if interpreted:
             env["PS2_VU_INTERPRET"] = "1"
         prefix = ["taskset", "-c", args.cpus] if args.cpus else []
-        text = subprocess.run([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, timeout=min(args.limit, left)).stdout.decode(errors="replace")
+        try:
+            text = subprocess.run([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=min(args.limit, left)).stdout.decode(errors="replace")
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f"race {race}: a run was stopped by the time limit; the lines above are complete") from None
     took = re.search(r"\[time\] frames .*?: ([\d.]+) ms", text)
     if not took:
         raise SystemExit(f"race {race}: no time line\n{text[-800:]}")
@@ -56,8 +59,8 @@ def main():
     parser.add_argument("--gs", choices=("cpu", "vulkan"), default="vulkan")
     parser.add_argument("--cpus", help="cores for taskset")
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--frames", type=int, default=3600, help="frames per prepared run, from 7500 on")
-    parser.add_argument("--slow-frames", type=int, default=600, help="frames per interpreted run")
+    parser.add_argument("--frames", type=int, default=1800, help="frames per prepared run, from 7500 on")
+    parser.add_argument("--slow-frames", type=int, default=300, help="frames per interpreted run")
     parser.add_argument("--limit", type=int, default=120, help="seconds before one run is stopped")
     parser.add_argument("--total", type=int, default=540, help="seconds for everything")
     args = parser.parse_args()

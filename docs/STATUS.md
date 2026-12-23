@@ -1,6 +1,6 @@
 # Development status
 
-## 2026-12-23 · Original disc: four story stages won and saved, Myogi night races driven
+## 2026-12-23 · Original disc: four story stages won and saved, all six open courses driven
 
 Everything in this section was measured on the Japanese original on the Linux server, with the current build. There is no playable package yet.
 
@@ -34,16 +34,27 @@ The hash has not been compared with an independent disc database.
 * **Story stage 3**, the first rival: pass Keisuke within two minutes and lead by 40 m. CLEAR, 0'57"033, 41.5 m ahead, rank B ([story-stage-3.inputs](../tests/story-stage-3.inputs)). Replayed from a cold start on the software renderer. Unlocked music and cars were announced after both stages.
 * **Story stage 4**, the second half of the Akina downhill, first to the goal against Keisuke: CLEAR, 1'38"818, 20.8 m ahead, rank C ([story-stage-4.inputs](../tests/story-stage-4.inputs)). Replayed from a cold start on the software renderer; pictures from just before the goal on. The game then saved.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
+* **Other arcade courses**, one race each with the AE86, each replayed from a cold start with pictures from just before the goal on:
+
+  | Race | Conditions | Result | Inputs |
+  | --- | --- | --- | --- |
+  | Usui 4 | night, rain | finished, lost | [arcade-usui-4.inputs](../tests/arcade-usui-4.inputs) |
+  | Akagi 2, downhill | day, rain | won | [arcade-akagi-2.inputs](../tests/arcade-akagi-2.inputs) |
+  | Happogahara 1 | night, dry | won | [arcade-happogahara-1.inputs](../tests/arcade-happogahara-1.inputs) |
+  | Irohazaka 1 | day, dry | finished, lost by a quarter second | [arcade-irohazaka-1.inputs](../tests/arcade-irohazaka-1.inputs) |
+
+  Akagi race 3, uphill at night, was driven until time ran out at three quarters of the course. The program's table holds 34 arcade races and marks rain in only two of them, the two above. Eight are on five further courses that are not selectable yet; those are untested.
+* **Rain at Akagi** is very dark. Software and interpreted vector code agree on it, but there is no console picture to compare the brightness with.
 * **Opening film.** It plays to its end and the title screen follows. The file holds 106.5 s of picture and 106.3 s of sound; the recording has sound for the same 106 s, with no sample at full scale. Pictures were taken once a second. Nobody has listened to it or checked lip or beat timing.
 * **Losing.** Time up was seen on the translation and here in Myogi, and losing at the finish in Myogi race 4.
 * **Replay.** The game's own replay of the race starts and pauses. It was not watched to the end.
-* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2 and 3: the last card shows ranks C, B and B with stage 4 open. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
+* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2, 3 and 4: the last card shows ranks C, B, B and C with stage 5 open. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
 * **Repeatability.** 97 of 97 pictures up to the goal are identical in two clean boots on two builds (Vulkan, RTX 4000 SFF Ada, 1×).
 * **Renderers.** Software and Vulkan take the same number of guest cycles. Pictures differ by at most 2 of 255 levels over 28 from boot to menu and 3 of 255 over 5 in the race. Software hashes: [menu.sha256](../tests/menu.sha256), inputs in [menu.inputs](../tests/menu.inputs).
 * **Renderers, Myogi races 3 and 4.** From one saved state each, 30 pictures over the first 25 seconds of driving: Vulkan and software differ by at most 15 of 255 levels, with at most 2 pixels per picture off by more than 8. The top two rows are lit on both and differ by at most 1.
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
 
-**Not tested.** Stages after the fourth, other arcade races and courses, time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
+**Not tested.** Stages after the fourth, the other 26 arcade races (eight on the five locked courses), time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
 
 ### Test driver
 
@@ -68,17 +79,25 @@ Each section was run with an empty set, recording every program it asked for. A 
 | Story stage 3, first rival | 42 | 0 |
 | Myogi race 3, night | 38 | 0 |
 | Myogi race 4, night | 43 | 0 |
-| All | 44 | |
+| Story stage 4 | not counted | 0 |
+| Akagi 3 (part) and Happogahara 1, night, dry | not counted | 0 |
+| Myogi 1 and Irohazaka 1, day, dry | not counted | 3, the same in both |
+| Usui 4, night, rain | not counted | 1 |
+| Akagi 2, day, rain | not counted | 0; uses the 3 for daylight and the 1 for rain |
+| All | 48 | |
 
-**Myogi races 3 and 4 need no program that story stages 1 and 2 have not already used.** With the 44 prepared, three full laps of each asked for no other. A player setup must prepare them in advance: from an empty set the runner compiles them in batches while the race already runs on the interpreter.
+**Myogi races 3 and 4 need no program that story stages 1 and 2 have not already used.** With the first 44 prepared, three full laps of each asked for no other.
 
-[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. It is not confirmed until the speed is measured: [measure_races.py](../tools/measure_races.py) is ready for that. Its figures count only on idle cores.
+**Weather and time of day decide, not the course.** Three programs appear only in daylight and one only in rain. 12 pictures each of the rain and the daylight race are identical with the vector programs compiled and interpreted.
+ A player setup must prepare all 48 in advance: from an empty set the runner compiles them in batches while the race already runs on the interpreter.
+
+[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. It is not confirmed until the speed is measured: [measure_races.py](../tools/measure_races.py) is ready for that and took 6 minutes on Vulkan in a trial run. Its figures count only on idle cores.
 
 ## Next
 
 1. Measure Myogi races 3 and 4 on idle cores, prepared and interpreted.
 2. Listen to a race recording and to the film.
-3. Story stage 4, then a race in rain or snow and the other courses, to look for further vector programs.
+3. Go on through the story to open the five locked courses, and count their vector programs.
 
 ## Earlier the same day · Russian translation
 
