@@ -25,10 +25,11 @@ def main():
     parser.add_argument("--gs", choices=("cpu", "vulkan"), default="cpu")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--save", type=int, help="write checkpoint.state at this frame")
-    parser.add_argument("--card", type=Path, help="memory card to copy and use")
+    parser.add_argument("--card", type=Path, help="memory card to copy and use, or \"new\" for a blank one")
     parser.add_argument("--reference", type=Path, help="expected SHA256SUMS")
     parser.add_argument("--timeout", type=int, default=3000)
     parser.add_argument("--env", action="append", default=[], metavar="PS2_NAME=VALUE")
+    parser.add_argument("--runner", default="ps2run", help="ps2run-drive for the test driver (tools/driver.py)")
     parser.add_argument("extra", nargs="*", help="further runner options after --")
     args = parser.parse_args()
     work = args.work.resolve()
@@ -43,7 +44,7 @@ def main():
     if args.route:
         presses += [line.split("#")[0].strip() for line in args.route.read_text().splitlines()
                     if line.split("#")[0].strip()]
-    command = [work / "build/ps2run", program, "--disc", args.disc.resolve(strict=True), "--pal" if info["video"] == "PAL" else "--ntsc",
+    command = [work / "build" / args.runner, program, "--disc", args.disc.resolve(strict=True), "--pal" if info["video"] == "PAL" else "--ntsc",
                "--game-dir", out, "--quick-dir", out, "--no-record", "--frames", str(args.frames),
                "--frame-every", str(args.every), "--frames-dir", out, "--misses", out / "misses.txt"]
     for press in presses:
@@ -53,7 +54,8 @@ def main():
     if args.save:
         command += ["--save-state", str(args.save) + ":" + str(out / "checkpoint.state")]
     if args.card:
-        shutil.copyfile(args.card, out / "card.ps2")
+        if str(args.card) != "new":
+            shutil.copyfile(args.card, out / "card.ps2")
         command += ["--memcard", out / "card.ps2"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     vu = work / "vu"
