@@ -45,7 +45,9 @@ void test_drive() {
     static const char *from_text = std::getenv("PS2_DRIVE_FROM");
     if (!from_text) return;
     static const std::uint64_t from = std::strtoull(from_text, nullptr, 10);
-    static const std::uint64_t until = std::strtoull(drive_env("PS2_DRIVE_TO", "99999999"), nullptr, 10);
+    // A press is logged when it ends, so let go of everything on the last frame: a button still held there would be missing from the log.
+    static const std::uint64_t end = g_options.max_frames > 2 ? g_options.max_frames - 2 : 99999999u;
+    static const std::uint64_t until = std::min<std::uint64_t>(std::strtoull(drive_env("PS2_DRIVE_TO", "99999999"), nullptr, 10), end);
     static const float pace = std::strtof(drive_env("PS2_DRIVE_PACE", "1"), nullptr);
     static std::FILE *log = std::getenv("PS2_DRIVE_LOG") ? std::fopen(std::getenv("PS2_DRIVE_LOG"), "w") : nullptr;
     static std::FILE *trace = std::getenv("PS2_DRIVE_TRACE") ? std::fopen(std::getenv("PS2_DRIVE_TRACE"), "w") : nullptr;

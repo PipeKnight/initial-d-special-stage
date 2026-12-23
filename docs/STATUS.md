@@ -1,6 +1,6 @@
 # Development status
 
-## 2026-12-23 · Original disc: first story race won, saved and reloaded
+## 2026-12-23 · Original disc: three story stages won and saved, Myogi night races driven
 
 Everything in this section was measured on the Japanese original on the Linux server, with the current build. There is no playable package yet.
 
@@ -30,30 +30,53 @@ The hash has not been compared with an independent disc database.
 ### Results
 
 * **Race.** [first-race-win.inputs](../tests/first-race-win.inputs) goes from a clean boot through menus, story and briefing, drives the tofu delivery on Akina to its goal and opens the result: CLEAR, 1'58"750, water 61%, rank C. No missing code in 12,480 frames.
-* **Losing** was seen only on the translation: time up, result, retry menu.
+* **Story stage 2**, Akina downhill within 220 seconds: CLEAR, 3'15"288, rank B ([story-stage-2.inputs](../tests/story-stage-2.inputs)). Replayed from a cold start on Vulkan with pictures.
+* **Story stage 3**, the first rival: pass Keisuke within two minutes and lead by 40 m. CLEAR, 0'57"033, 41.5 m ahead, rank B ([story-stage-3.inputs](../tests/story-stage-3.inputs)). Replayed from a cold start on the software renderer. Unlocked music and cars were announced after both stages.
+* **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
+* **Opening film.** It plays to its end and the title screen follows. The file holds 106.5 s of picture and 106.3 s of sound; the recording has sound for the same 106 s, with no sample at full scale. Pictures were taken once a second. Nobody has listened to it or checked lip or beat timing.
+* **Losing.** Time up was seen on the translation and here in Myogi, and losing at the finish in Myogi race 4.
 * **Replay.** The game's own replay of the race starts and pauses. It was not watched to the end.
-* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
+* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2 and 3: the last card shows ranks C, B and B with stage 4 open. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
 * **Repeatability.** 97 of 97 pictures up to the goal are identical in two clean boots on two builds (Vulkan, RTX 4000 SFF Ada, 1×).
 * **Renderers.** Software and Vulkan take the same number of guest cycles. Pictures differ by at most 2 of 255 levels over 28 from boot to menu and 3 of 255 over 5 in the race. Software hashes: [menu.sha256](../tests/menu.sha256), inputs in [menu.inputs](../tests/menu.inputs).
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
 
-**Not tested.** Rivals, stages after the first, arcade mode, time attack, other courses, the opening film (skipped), listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
+**Not tested.** Stages after the third, other arcade races and courses, time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
 
 ### Test driver
 
-[driver.py](../tools/driver.py) links a second runner that follows the course by pressing pad buttons. It reads the car and road structures and never writes game memory. The buttons it records replay on the normal runner with identical pictures. Useful settings so far: `PS2_DRIVE_AHEAD=36 PS2_DRIVE_GRIP=0.0055` wins stage 1 with one second left. Before the start signal the game drives by itself and ignores the pad.
+[driver.py](../tools/driver.py) links a second runner that drives by pressing pad buttons. It reads the car structure and never writes game memory. The buttons it records replay on the normal runner.
+
+* [racing_line.py](../tools/racing_line.py) computes a line and speeds from the road in a memory dump, for a road or a circuit.
+* Every frame the driver simulates 45 button sequences over the next 50 frames with a fitted car model and takes the best. The model: steering moves 5% per frame, turning is 0.019 × steering ÷ speed, and the path follows the body by 7% per frame. After touching a wall the game cuts the steering for about a second.
+* The usable road is only about 3 m either side of the centre, so the line keeps 5.2 to 5.6 m from the stored edges.
+* `PS2_DRIVE_BLIND=1` skips drawing. A drive can then run in software, several at a time.
+* Before the start signal the game drives by itself and ignores the pad.
+* A button still held on the last frame used to be missing from the log, and such a replay coasted to a stop. The driver now lets go of everything on its last frame.
 
 ### Vector programs
 
-On the translation, 43 vector programs were compiled on the way to the first race. New ones appear on loading a course, and one took 68 seconds to compile on the busy server, so a player setup must prepare them in advance.
+Each section was run with an empty set, recording every program it asked for. A program is counted by the hash of its reachable code.
 
-[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md), not checked here, report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. Compare Myogi races 3 and 4 once they can be reached.
+| Section | Programs used | Not seen in the sections above |
+| --- | ---: | ---: |
+| Boot, menus, story intro | 33 | 33 |
+| Story stage 1 | 25 | 8 |
+| Story stage 2 | 35 | 3 |
+| Story stage 3, first rival | 42 | 0 |
+| Myogi race 3, night | 38 | 0 |
+| Myogi race 4, night | 43 | 0 |
+| All | 44 | |
+
+**Myogi races 3 and 4 need no program that story stages 1 and 2 have not already used.** With the 44 prepared, three full laps of each asked for no other. A player setup must prepare them in advance: from an empty set the runner compiles them in batches while the race already runs on the interpreter.
+
+[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. It is not confirmed until the speed is measured: [measure_races.py](../tools/measure_races.py) is ready for that. Its figures count only on idle cores.
 
 ## Next
 
-1. Drive on through the story with the test driver: stage 2 first, then the first race against a rival.
-2. Reach Myogi races 3 and 4 and record their vector programs.
-3. Play the opening film and listen to a race recording.
+1. Measure Myogi races 3 and 4 on idle cores, prepared and interpreted.
+2. Listen to a race recording and to the film.
+3. Story stage 4, then a race in rain or snow and the other courses, to look for further vector programs.
 
 ## Earlier the same day · Russian translation
 

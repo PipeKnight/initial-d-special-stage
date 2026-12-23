@@ -6,8 +6,8 @@ Every item is open until a dated result names the disc image and build.
 - [ ] Boot program translated without rejected entries or unsupported instructions
 - [x] Boot, title screen and menu shown by hashed captures that repeat (2026-12-23, `51f436c3`, runner `16111fb5`, Linux)
 - [x] Early story race: start, throttle, steering, finish and result (2026-12-23, `51f436c3`, runner `16111fb5`, Linux, scripted input)
-- [ ] Myogi races 3 and 4: extra vector programs recorded, pictures checked
-- [ ] Music, engine, speech and film sound
+- [ ] Myogi races 3 and 4: extra vector programs recorded (2026-12-23, `51f436c3`: none beyond story stages 1 and 2), pictures compared between renderers (open), speed measured (open)
+- [ ] Music, engine, speech and film sound (film plays to its end with sound, 2026-12-23; not listened to)
 - [ ] Save, full exit and reload (passed on Linux 2026-12-23 with `51f436c3`; repeat on each packaged platform)
 - [ ] 4:3 original presentation, resolution and API fallback
 - [ ] Classic pad, racing triggers, wheel
