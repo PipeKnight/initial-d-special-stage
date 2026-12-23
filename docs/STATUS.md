@@ -1,6 +1,6 @@
 # Development status
 
-## 2026-12-23 · Original disc: three story stages won and saved, Myogi night races driven
+## 2026-12-23 · Original disc: four story stages won and saved, Myogi night races driven
 
 Everything in this section was measured on the Japanese original on the Linux server, with the current build. There is no playable package yet.
 
@@ -32,6 +32,7 @@ The hash has not been compared with an independent disc database.
 * **Race.** [first-race-win.inputs](../tests/first-race-win.inputs) goes from a clean boot through menus, story and briefing, drives the tofu delivery on Akina to its goal and opens the result: CLEAR, 1'58"750, water 61%, rank C. No missing code in 12,480 frames.
 * **Story stage 2**, Akina downhill within 220 seconds: CLEAR, 3'15"288, rank B ([story-stage-2.inputs](../tests/story-stage-2.inputs)). Replayed from a cold start on Vulkan with pictures.
 * **Story stage 3**, the first rival: pass Keisuke within two minutes and lead by 40 m. CLEAR, 0'57"033, 41.5 m ahead, rank B ([story-stage-3.inputs](../tests/story-stage-3.inputs)). Replayed from a cold start on the software renderer. Unlocked music and cars were announced after both stages.
+* **Story stage 4**, the second half of the Akina downhill, first to the goal against Keisuke: CLEAR, 1'38"818, 20.8 m ahead, rank C ([story-stage-4.inputs](../tests/story-stage-4.inputs)). Replayed from a cold start on the software renderer; pictures from just before the goal on. The game then saved.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
 * **Opening film.** It plays to its end and the title screen follows. The file holds 106.5 s of picture and 106.3 s of sound; the recording has sound for the same 106 s, with no sample at full scale. Pictures were taken once a second. Nobody has listened to it or checked lip or beat timing.
 * **Losing.** Time up was seen on the translation and here in Myogi, and losing at the finish in Myogi race 4.
@@ -39,9 +40,10 @@ The hash has not been compared with an independent disc database.
 * **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2 and 3: the last card shows ranks C, B and B with stage 4 open. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
 * **Repeatability.** 97 of 97 pictures up to the goal are identical in two clean boots on two builds (Vulkan, RTX 4000 SFF Ada, 1×).
 * **Renderers.** Software and Vulkan take the same number of guest cycles. Pictures differ by at most 2 of 255 levels over 28 from boot to menu and 3 of 255 over 5 in the race. Software hashes: [menu.sha256](../tests/menu.sha256), inputs in [menu.inputs](../tests/menu.inputs).
+* **Renderers, Myogi races 3 and 4.** From one saved state each, 30 pictures over the first 25 seconds of driving: Vulkan and software differ by at most 15 of 255 levels, with at most 2 pixels per picture off by more than 8. The top two rows are lit on both and differ by at most 1.
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
 
-**Not tested.** Stages after the third, other arcade races and courses, time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
+**Not tested.** Stages after the fourth, other arcade races and courses, time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
 
 ### Test driver
 
