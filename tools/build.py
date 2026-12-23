@@ -63,7 +63,7 @@ def main():
     subprocess.run([*configure, "-DPS2_GENERATED="], check=True, stdout=subprocess.DEVNULL)
     subprocess.run([*make, "eerecomp"], check=True)
     # Entries that only running the game reveals (found by tools/probe.py) are addresses, not game code.
-    seeds = ROOT / "config" / (program + ".entries.txt")
+    seeds = ROOT / "config" / (hashlib.sha256((game / program).read_bytes()).hexdigest()[:12] + ".entries.txt")
     translate(build / "eerecomp", game / program, seeds, game / "generated")
     subprocess.run([*configure, f"-DPS2_GENERATED={game / 'generated'}"], check=True, stdout=subprocess.DEVNULL)
     subprocess.run([*make, "ps2run"], check=True)
