@@ -140,10 +140,12 @@ Each section was run with an empty set, recording every program it asked for. A 
 1. Measure frame by frame, at 2×, and in rain or daylight.
 2. Listen to a race recording and to the film.
 3. Story stage 17, then on to the end; replay the chain from power-on and save.
+4. A player setup that prepares all vector programs before play.
+5. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen
 
-Both will be off by default and tested separately, after the original game is proven. Nothing of this is built in yet.
+Both will be off by default and tested separately. They come after story stage 17 and the player setup. Nothing of this is built in yet. MoneyMike will be credited in the README when it is.
 
 [MoneyMike's initial-d-ios](https://github.com/MoneyMike/initial-d-ios) (MIT, read at `be7968b8`, 18 December 2026) holds an English translation in `ios/translate/`: dialogue, part names, the save screens and drawn textures, with scripts that build a patch from the player's own disc. Checked here on 24 December 2026:
 
