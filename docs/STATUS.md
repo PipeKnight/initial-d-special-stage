@@ -80,18 +80,24 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 
 ### Speed
 
-24 December 2026, 03:01 to 03:09, build of `d9cfdfb` (SSE2), Linux, only on efficiency cores at 3.5 GHz as a stand-in for a weak computer. Vulkan on an RTX 4000 SFF Ada that nothing else used, 1×, unpaced, no real screen. This project's other work was paused, but another program kept the performance cores of the same processor busy. Milliseconds per frame, average over 1,800 frames from just before the start, two runs each; 60 frames a second need 16.7.
+24 December 2026, 19:22 to 19:28, build of `96977be`, Linux, only on efficiency cores at 3.5 GHz as a stand-in for a weak computer. Vulkan on an RTX 4000 SFF Ada that nothing else used, unpaced, no real screen. This project's other work was paused, but another program kept the performance cores of the same processor busy. 900 frames per run with [measure_races.py](../tools/measure_races.py), one run each, every vector program prepared. Range over three scenes: Myogi 3 and 4 (night) and Akagi 2 (day, rain). 60 frames a second need 16.7 ms.
 
-| | 8 cores | 2 cores |
-| --- | ---: | ---: |
-| Myogi race 3, night | 13.24 / 13.46 | 13.46 / 13.54 |
-| Myogi race 4, night | 13.69 / 13.57 | 13.54 / 13.50 |
-| Race 3, all vector programs interpreted, 100 frames | 68 | 69 |
-| Race 4, all vector programs interpreted, 100 frames | 87 | 87 |
+| Cores, scale | Build | Average fps | 1% low fps | Worst frame, ms | Frames over 16.7 ms, per scene |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 8 cores, 1× | AVX2 | 136 to 149 | 114 to 130 | 10.4 | 0 |
+| | SSE4.1 | 140 to 144 | 114 to 124 | 11.2 | 0 |
+| | SSE2 | 115 to 135 | 92 to 109 | 12.8 | 0 |
+| 8 cores, 2× | AVX2 | 102 to 115 | 85 to 94 | 13.9 | 0 |
+| | SSE4.1 | 102 to 114 | 85 to 92 | 13.3 | 0 |
+| | SSE2 | 96 to 108 | 80 to 88 | 14.3 | 0 |
+| 2 cores, 1× | AVX2 | 92 to 101 | 57 to 62 | 20.6 | 2, 3, 9 |
+| | SSE4.1 | 91 to 97 | 10 to 60 | 733, else 20.3 | 4, 4, 15 |
+| | SSE2 | 86 to 95 | 52 to 59 | 21.1 | 6, 15, 21 |
 
-* The average is fast enough for 60 frames a second on such a core, with a fifth to spare. It says nothing about stutter: slowest frames, 2× and a race in daylight or rain are still to be measured. [measure_races.py](../tools/measure_races.py) now does that, for several builds; it has only been tried on a busy machine.
-* More cores do not help. One thread sets the pace.
-* Interpreted vector programs make the game five to six times slower, about 12 to 15 frames a second. All 48 have to be prepared before play.
+* On eight such cores no frame misses 60 a second, not even at 2×. On two cores a few in a hundred at most do, and the rain race is the hardest. 2× on two cores was not measured.
+* **One frame took 733 ms**: SSE4.1, Myogi 3, 1×, two cores, frame 8161. It is unexplained. Another project saw a single frame like it on the same computer that never came back in ten repeats, so the computer is being looked at first.
+* An earlier measurement the same day, build of `d9cfdfb`, SSE2, gave 13.2 to 13.7 ms per frame for Myogi 3 and 4 on 8 and on 2 cores. It ran without the window code, so the two are not a before and after.
+* With all vector programs interpreted, that build took 68 to 87 ms per frame, about 12 to 15 frames a second. All 48 have to be prepared before play.
 
 ### Test driver
 
@@ -137,11 +143,10 @@ Each section was run with an empty set, recording every program it asked for. A 
 
 ## Next
 
-1. Measure frame by frame, at 2×, and in rain or daylight.
-2. Listen to a race recording and to the film.
-3. Story stage 17, then on to the end; replay the chain from power-on and save.
-4. A player setup that prepares all vector programs before play. By the recordings, the boot and the first 20 seconds of two arcade races contain all 48: Akagi 2 (day, rain) and Myogi 4 (night). That is about 17,000 frames from the player's own disc. Not yet tried from an empty set, nor without a memory card.
-5. English text and widescreen as options, see below.
+1. Listen to a race recording and to the film.
+2. Story stage 17, then on to the end; replay the chain from power-on and save.
+3. A player setup that prepares all vector programs before play. By the recordings, the boot and the first 20 seconds of two arcade races contain all 48: Akagi 2 (day, rain) and Myogi 4 (night). That is about 17,000 frames from the player's own disc. Not yet tried from an empty set, nor without a memory card.
+4. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen
 
