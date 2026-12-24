@@ -70,7 +70,7 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 * **Opening film.** It plays to its end and the title screen follows. The file holds 106.5 s of picture and 106.3 s of sound; the recording has sound for the same 106 s, with no sample at full scale. Pictures were taken once a second. Nobody has listened to it or checked lip or beat timing.
 * **Losing.** Time up was seen on the translation and here in Myogi, and losing at the finish in Myogi race 4.
 * **Replay.** The game's own replay of the race starts and pauses. It was not watched to the end.
-* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2, 3 and 4: the last card shows ranks C, B, B and C with stage 5 open. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
+* **Save.** The game formatted a blank card, saved, and loaded it by itself at the next start. A card saved after the race shows stage 1 with rank C and stage 2 open after a cold start; a card saved before it shows stage 1 only. The same was done after stages 2, 3 and 4: the last card shows ranks C, B, B and C with stage 5 open. After stage 16 the game saved again (24 December, AVX2 build); a cold start with that card shows stages 1 to 6 with their ranks and more below, not yet scrolled to. Formatting and the card saved before the race were run on the previous build, which lacked 8 entries; the save after the race and the reload were repeated on this one with identical pictures (80 of 80).
 * **Repeatability.** 97 of 97 pictures up to the goal are identical in two clean boots on two builds (Vulkan, RTX 4000 SFF Ada, 1×).
 * **Renderers.** Software and Vulkan take the same number of guest cycles. Pictures differ by at most 2 of 255 levels over 28 from boot to menu and 3 of 255 over 5 in the race. Software hashes: [menu.sha256](../tests/menu.sha256), inputs in [menu.inputs](../tests/menu.inputs).
 * **Renderers, Myogi races 3 and 4.** From one saved state each, 30 pictures over the first 25 seconds of driving: Vulkan and software differ by at most 15 of 255 levels, with at most 2 pixels per picture off by more than 8. The top two rows are lit on both and differ by at most 1.
@@ -140,7 +140,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 1. Measure frame by frame, at 2×, and in rain or daylight.
 2. Listen to a race recording and to the film.
 3. Story stage 17, then on to the end; replay the chain from power-on and save.
-4. A player setup that prepares all vector programs before play.
+4. A player setup that prepares all vector programs before play. By the recordings, the boot and the first 20 seconds of two arcade races contain all 48: Akagi 2 (day, rain) and Myogi 4 (night). That is about 17,000 frames from the player's own disc. Not yet tried from an empty set, nor without a memory card.
 5. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen
