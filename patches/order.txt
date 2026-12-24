@@ -98,3 +98,4 @@ upstream-timer-wait.patch
 upstream-vu0-known-flushed.patch
 build-simd.patch
 gpu-line-rounding.patch
+host-uploads.patch
