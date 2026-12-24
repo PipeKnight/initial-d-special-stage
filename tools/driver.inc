@@ -4,6 +4,8 @@
 //   PS2_DRIVE_FROM=FRAME   start driving; PS2_DRIVE_TO=FRAME stops
 //   PS2_DRIVE_LINE=FILE    x, z and speed for each point of the line
 //   PS2_DRIVE_PACE=NUMBER  scales the speeds of the line (1)
+//   PS2_DRIVE_CALM=NUMBER  how much steering costs (0): sliding takes speed, so weaving along the line is slow
+//   PS2_DRIVE_BAND=METRES  distance from the line that costs nothing (0)
 //   PS2_DRIVE_LOG=FILE     receives the buttons as an input route, and the state every 20 frames as comments
 //   PS2_DRIVE_TRACE=FILE   receives the state in every frame
 //   PS2_DRIVE_STORY=1      also steps through the menus: scenes, briefing, result, "next stage". When the next race is ready the run
@@ -24,6 +26,7 @@ const char *drive_env(const char *name, const char *otherwise) {
 
 float drive_cost(const std::vector<DrivePoint> &line, int at, DriveCar c, int first, int switch_at, int second) {
     constexpr float kFull = 0.95f, kTurn = 0.019f, kFollow = 0.068f;
+    static const float calm = std::strtof(drive_env("PS2_DRIVE_CALM", "0"), nullptr), band = std::strtof(drive_env("PS2_DRIVE_BAND", "0"), nullptr);
     float cost = 0;
     const int last = static_cast<int>(line.size()) - 2;
     for (int n = 0; n < 50; ++n) {
@@ -38,7 +41,8 @@ float drive_cost(const std::vector<DrivePoint> &line, int at, DriveCar c, int fi
         const float lx = line[at + 1].x - line[at].x, lz = line[at + 1].z - line[at].z, length = std::max(0.01f, std::hypot(lx, lz));
         const float off = ((c.x - line[at].x) * lz - (c.z - line[at].z) * lx) / length;
         const float turned = drive_wrap(c.path - std::atan2(lx, lz));
-        cost += off * off + 12.0f * turned * turned + (std::fabs(off) > 2.5f ? 20.0f * (std::fabs(off) - 2.5f) : 0.0f);
+        const float out = std::max(0.0f, std::fabs(off) - band);
+        cost += out * out + calm * c.steer * c.steer + 12.0f * turned * turned + (std::fabs(off) > 2.5f ? 20.0f * (std::fabs(off) - 2.5f) : 0.0f);
     }
     return cost;
 }
@@ -57,7 +61,7 @@ DriveMenu drive_menu() {
                             kDemo = 0x167280u, kStoryList = 0x200A60u;
     static std::uint32_t shown = 0;
     static std::uint64_t since = 0;
-    static bool raced = false;
+    static bool raced = !drive_screen(kDemo);  // a run may also start in the middle of a race or after it
     const bool race = drive_screen(kRace);
     std::uint32_t now = 0;
     for (const std::uint32_t f : {kChoice, kResult, kScene, kBriefing, kStoryList})
@@ -69,8 +73,8 @@ DriveMenu drive_menu() {
         g_options.max_frames = g_frames + 10u;
         raced = false;
     }
-    if (raced && now == kStoryList) {
-        std::fprintf(stderr, "[drive] frame %llu: back at the stage list, not won\n", static_cast<unsigned long long>(g_frames));
+    if (raced && (now == kStoryList || drive_screen(0x1CC160u))) {  // the list, or the question whether to save: there was no next stage
+        std::fprintf(stderr, "[drive] frame %llu: no next stage, not won\n", static_cast<unsigned long long>(g_frames));
         g_options.max_frames = g_frames + 4u;
         raced = false;
     }
