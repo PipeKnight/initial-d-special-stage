@@ -1,6 +1,6 @@
 # Development status
 
-## 2026-12-23 · Original disc: fifteen story stages won, all six open courses driven
+## 2026-12-23 · Original disc: sixteen story stages won, all eleven courses driven
 
 Everything in this section was measured on the Japanese original on the Linux server, with the current build. There is no playable package yet.
 
@@ -33,7 +33,7 @@ The hash has not been compared with an independent disc database.
 * **Story stage 2**, Akina downhill within 220 seconds: CLEAR, 3'15"288, rank B ([story-stage-2.inputs](../tests/story-stage-2.inputs)). Replayed from a cold start on Vulkan with pictures.
 * **Story stage 3**, the first rival: pass Keisuke within two minutes and lead by 40 m. CLEAR, 0'57"033, 41.5 m ahead, rank B ([story-stage-3.inputs](../tests/story-stage-3.inputs)). Replayed from a cold start on the software renderer. Unlocked music and cars were announced after both stages.
 * **Story stage 4**, the second half of the Akina downhill, first to the goal against Keisuke: CLEAR, 1'38"818, 20.8 m ahead, rank C ([story-stage-4.inputs](../tests/story-stage-4.inputs)). Replayed from a cold start on the software renderer; pictures from just before the goal on. The game then saved.
-* **Story stages 5 to 15**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states. Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), and Myogi in full in rain (11). No missing code. The chain has not been replayed from power-on in one piece yet, and nothing after stage 4 has been saved to a card.
+* **Story stages 5 to 16**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states. Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), Myogi in full in rain (11), and Shomaru there, back and there again against Wataru (16). No missing code. The chain has not been replayed from power-on in one piece yet, and nothing after stage 4 has been saved to a card. Stage 17, Irohazaka against Kyoichi, is not won: being passed once ends it, and he gets past at the third hairpin at the latest.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
 * **Other arcade courses**, one race each with the AE86, each replayed from a cold start with pictures from just before the goal on:
 
@@ -56,7 +56,7 @@ The hash has not been compared with an independent disc database.
 * **Renderers, Myogi races 3 and 4.** From one saved state each, 30 pictures over the first 25 seconds of driving: Vulkan and software differ by at most 15 of 255 levels, with at most 2 pixels per picture off by more than 8. The top two rows are lit on both and differ by at most 1.
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
 
-**Not tested.** Stages after the fifteenth, the other 26 arcade races (eight on the five locked courses), time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
+**Not tested.** Stages after the sixteenth, the other 26 arcade races (eight on courses that are still locked), time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
 
 ### Test driver
 
@@ -67,7 +67,7 @@ The hash has not been compared with an independent disc database.
 * The usable road is only about 3 m either side of the centre, so the line keeps 5.2 to 5.6 m from the stored edges.
 * `PS2_DRIVE_BLIND=1` skips drawing. A drive can then run in software, several at a time. Checked against a fully drawn run of the same buttons, 1,200 frames each of Akagi in rain and Myogi race 4: memory at the end, guest cycles and the list of vector programs (41 and 43) are identical. Its pictures are weaker evidence: whatever the game draws once into a texture is lost. Number plates of rivals loaded during such a run are garbage; with everything drawn they are right.
 * Before the start signal the game drives by itself and ignores the pad.
-* `PS2_DRIVE_STORY=1` also steps through scenes, briefing, result and the choice of the next stage. It tells screens apart by the game's own process list, saves a state at the next race start and ends the run. [story.py](../tools/story.py) uses it to play one stage after another, with three lines at a time per stage. If none wins, it searches the race in sections of 25 seconds: six lines from one saved state, keep the one that gets furthest. That turned a loss by half a second against Ryosuke into a win by 312 m. It draws only around captures.
+* `PS2_DRIVE_STORY=1` also steps through scenes, briefing, result and the choice of the next stage. It tells screens apart by the game's own process list, saves a state at the next race start and ends the run. [story.py](../tools/story.py) uses it to play one stage after another, with three lines at a time per stage. If none wins, it searches the race in sections: several lines start from one saved state, are compared after 25 seconds, and the best one is kept for the first 15. That turned a loss by half a second against Ryosuke into a win by 312 m. It draws only around captures.
 * A button still held on the last frame used to be missing from the log, and such a replay coasted to a stop. The driver now lets go of everything on its last frame.
 
 ### Vector programs
@@ -87,10 +87,13 @@ Each section was run with an empty set, recording every program it asked for. A 
 | Myogi 1 and Irohazaka 1, day, dry | not counted | 3, the same in both |
 | Usui 4, night, rain | not counted | 1 |
 | Akagi 2, day, rain | not counted | 0; uses the 3 for daylight and the 1 for rain |
-| Story stages 5 to 15, among them the locked full courses of Usui (10) and Myogi in rain (11) | not counted | 0 |
+| Story stages 5 to 16, among them the locked courses Usui in full (10), Myogi in full, in rain (11) and Shomaru (16) | not counted | 0 |
+| Momiji and Shiona, night, dry (altered test, see below) | not counted | 0 |
 | All | 48 | |
 
 **Myogi races 3 and 4 need no program that story stages 1 and 2 have not already used.** With the first 44 prepared, three full laps of each asked for no other.
+
+**All eleven courses are covered.** Momiji and Shiona open only after story stage 24. For the count alone, a memory patch pointed the third arcade race at them (`probe.py --patches`). Both were driven from start to goal, downhill. This says which programs the courses need, not that the locked races work in the unaltered game. Cars other than the AE86 on the player's side, time attack and replays from start to end may still ask for more.
 
 **Weather and time of day decide, not the course.** Three programs appear only in daylight and one only in rain. 12 pictures each of the rain and the daylight race are identical with the vector programs compiled and interpreted.
  A player setup must prepare all 48 in advance: from an empty set the runner compiles them in batches while the race already runs on the interpreter.
@@ -101,7 +104,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 
 1. Measure Myogi races 3 and 4 on idle cores, prepared and interpreted.
 2. Listen to a race recording and to the film.
-3. Go on through the story to open the five locked courses, and count their vector programs.
+3. Story stage 17, then on to the end; replay the chain from power-on and save.
 
 ## Earlier the same day · Russian translation
 

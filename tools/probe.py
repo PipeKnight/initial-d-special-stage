@@ -30,7 +30,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=3000)
     parser.add_argument("--env", action="append", default=[], metavar="PS2_NAME=VALUE")
     parser.add_argument("--runner", default="ps2run", help="ps2run-drive for the test driver (tools/driver.py)")
-    parser.add_argument("extra", nargs="*", help="further runner options after --")
+    parser.add_argument("--patches", type=Path, help="memory patches for an altered test; such a run says nothing about the original game")
     args = parser.parse_args()
     work = args.work.resolve()
     out = work / "probes" / args.name
@@ -69,7 +69,7 @@ def main():
     env.update(item.split("=", 1) for item in args.env)
     with (out / "boot.log").open("wb") as log:
         try:
-            code = subprocess.run([*map(str, command), *args.extra], cwd=game, env=env, stdout=log,
+            code = subprocess.run([*map(str, command), *(["--patches", str(args.patches.resolve(strict=True))] if args.patches else [])], cwd=game, env=env, stdout=log,
                                   stderr=subprocess.STDOUT, timeout=args.timeout).returncode
         except subprocess.TimeoutExpired:
             code = "timeout"
