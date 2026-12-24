@@ -22,7 +22,7 @@ LINES = [("0.019", "5.8", "0.0025", "0", "0"), ("0.016", "5.6", "0.004", "0", "0
 # The car really slows by about 0.0015 metres per frame squared. The lines above arrive too fast at a hairpin.
 HAIRPINS = [("0.014", "5.6", "0.0014", "0", "0"), ("0.017", "5.8", "0.0016", "0", "0"), ("0.0115", "5.6", "0.0013", "0", "0"),
             ("0.021", "5.8", "0.0018", "0", "0"), ("0.017", "5.6", "0.0012", "0", "0"), ("0.014", "5.2", "0.0018", "0", "0")]
-SIDE_BY_SIDE = 3
+SIDE_BY_SIDE = 2  # the server is shared
 
 
 class Run:

@@ -33,7 +33,7 @@ The hash has not been compared with an independent disc database.
 * **Story stage 2**, Akina downhill within 220 seconds: CLEAR, 3'15"288, rank B ([story-stage-2.inputs](../tests/story-stage-2.inputs)). Replayed from a cold start on Vulkan with pictures.
 * **Story stage 3**, the first rival: pass Keisuke within two minutes and lead by 40 m. CLEAR, 0'57"033, 41.5 m ahead, rank B ([story-stage-3.inputs](../tests/story-stage-3.inputs)). Replayed from a cold start on the software renderer. Unlocked music and cars were announced after both stages.
 * **Story stage 4**, the second half of the Akina downhill, first to the goal against Keisuke: CLEAR, 1'38"818, 20.8 m ahead, rank C ([story-stage-4.inputs](../tests/story-stage-4.inputs)). Replayed from a cold start on the software renderer; pictures from just before the goal on. The game then saved.
-* **Story stages 5 to 16**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states. Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), Myogi in full in rain (11), and Shomaru there, back and there again against Wataru (16). No missing code. The chain has not been replayed from power-on in one piece yet, and nothing after stage 4 has been saved to a card. Stage 17, Irohazaka against Kyoichi, is not won: being passed once ends it, and he gets past at the third hairpin at the latest.
+* **Story stages 5 to 16**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states ([story-stages-5-16.inputs](../tests/story-stages-5-16.inputs)). Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), Myogi in full in rain (11), and Shomaru there, back and there again against Wataru (16). No missing code. The chain has not been replayed from power-on in one piece yet, and nothing after stage 4 has been saved to a card. Stage 17, Irohazaka against Kyoichi, is not won: being passed once ends it, and he gets past at the third hairpin at the latest.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
 * **Other arcade courses**, one race each with the AE86, each replayed from a cold start with pictures from just before the goal on:
 
@@ -56,7 +56,22 @@ The hash has not been compared with an independent disc database.
 * **Renderers, Myogi races 3 and 4.** From one saved state each, 30 pictures over the first 25 seconds of driving: Vulkan and software differ by at most 15 of 255 levels, with at most 2 pixels per picture off by more than 8. The top two rows are lit on both and differ by at most 1.
 * **Sound.** The 208-second recording of that run has sound throughout, apart from the silent loading and logo screens. 0.04% of samples are at full scale. Nobody has listened to it.
 
-**Not tested.** Stages after the sixteenth, the other 26 arcade races (eight on courses that are still locked), time attack, listening to the sound, analog input and wheel, Windows, macOS, and speed. The server is shared, so no speed figure is given.
+**Not tested.** Stages after the sixteenth, the other 26 arcade races (eight on courses that are still locked), time attack, listening to the sound, analog input and wheel, Windows and macOS.
+
+### Speed
+
+24 December 2026, 03:01 to 03:09, build of `d9cfdfb` (SSE2), Linux, only on efficiency cores at 3.5 GHz as a stand-in for a weak computer. Vulkan on an RTX 4000 SFF Ada that nothing else used, 1×, unpaced, no real screen. This project's other work was paused, but another program kept the performance cores of the same processor busy. Milliseconds per frame, average over 1,800 frames from just before the start, two runs each; 60 frames a second need 16.7.
+
+| | 8 cores | 2 cores |
+| --- | ---: | ---: |
+| Myogi race 3, night | 13.24 / 13.46 | 13.46 / 13.54 |
+| Myogi race 4, night | 13.69 / 13.57 | 13.54 / 13.50 |
+| Race 3, all vector programs interpreted, 100 frames | 68 | 69 |
+| Race 4, all vector programs interpreted, 100 frames | 87 | 87 |
+
+* The average is fast enough for 60 frames a second on such a core, with a fifth to spare. It says nothing about stutter: slowest frames, 2× and a race in daylight or rain are still to be measured.
+* More cores do not help. One thread sets the pace.
+* Interpreted vector programs make the game five to six times slower, about 12 to 15 frames a second. All 48 have to be prepared before play.
 
 ### Test driver
 
@@ -98,11 +113,11 @@ Each section was run with an empty set, recording every program it asked for. A 
 **Weather and time of day decide, not the course.** Three programs appear only in daylight and one only in rain. 12 pictures each of the rain and the daylight race are identical with the vector programs compiled and interpreted.
  A player setup must prepare all 48 in advance: from an empty set the runner compiles them in batches while the race already runs on the interpreter.
 
-[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. It is not confirmed until the speed is measured: [measure_races.py](../tools/measure_races.py) is ready for that and took 6 minutes on Vulkan in a trial run. Its figures count only on idle cores.
+[The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. The speed above supports it: interpreted, these races run at 12 to 15 frames a second here too. The phone itself was not tested.
 
 ## Next
 
-1. Measure Myogi races 3 and 4 on idle cores, prepared and interpreted.
+1. Measure frame by frame, at 2×, and in rain or daylight.
 2. Listen to a race recording and to the film.
 3. Story stage 17, then on to the end; replay the chain from power-on and save.
 
