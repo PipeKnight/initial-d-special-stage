@@ -18,6 +18,8 @@ Classic controls are the default. Space accelerates, B brakes, the left and righ
 
 The packages for all three systems are built and checked on GitHub's machines without game data. On Linux I also set the game up from the disc with the AppImage and started it with every setting the RecompLauncher profile offers.
 
+The Windows part was tried under Wine: with the Python, compiler and scripts of the Windows package, the setup built the game from the disc in 12 minutes, and the game then ran from power-on into its opening film with the software renderer. The EXE itself needs .NET, which was missing there, so its own window and its download of the build tools are untested.
+
 ### Known limits
 
 - Nobody has checked the picture on a screen, the sound from speakers, a real controller, a real Windows PC or a real Mac.

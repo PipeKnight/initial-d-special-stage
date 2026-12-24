@@ -1,7 +1,7 @@
 # RecompLauncher features
 
 [recomplauncher.json](../recomplauncher.json) claims five of the launcher's six features. "Tested" means what
-`tools/check_profile.py` did on Linux with the contents of a package: it runs the profile's own commands with a real disc image, without
+`tools/check_profile.py` did on Linux with the AppImage of the trial build of version 0.1.0: it runs the profile's own commands with a real disc image, without
 the launcher and without a real screen. The launcher itself has not been tried.
 
 | Feature | Where in the profile | Evidence |

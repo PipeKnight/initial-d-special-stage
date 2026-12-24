@@ -90,7 +90,8 @@ The player's setup, the packages and their checks follow the pattern of my other
 * **The AppImage with these changes**, built here from `2cf4d0b`, went through the same setup from the disc and started with every launcher setting.
 * **Trial build of version 0.1.0.** [Run 51644703866](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51644703866) built, compared and signed all files from `2cf4d0b`. They still carry my drawn icon. The signed AppImage set the game up from the disc, refused a wrong file and started with every launcher setting.
 * **Icon.** The packages now carry the game's official cover instead of a drawing; [ICON.md](../packaging/ICON.md) names the owners and the source. The larger icon needed `tools/launcher_zip.py` to read the Windows program in the checks. The change comes from my Bomberman Kart port.
-* **Not checked yet:** the Windows and macOS packages with the changes for the release build, the game from a disc on Windows or macOS, RecompLauncher itself, and anything a person has to see or hear.
+* **Windows package under Wine.** The EXE of the trial build stopped at once, because this Wine has no .NET. What it does after that was run by hand: the files it unpacks, with the Python, Clang, CMake and Ninja that its installer names. They recognised the disc, refused another game, built the runner and compiled all 48 vector programs in 12 minutes, and the game ran 2,600 frames from power-on into the opening film (software renderer, pictures looked at). The build tools and three libraries were put in place beforehand, so the downloads were not tested.
+* **Not checked yet:** the Windows and macOS packages with the cover as icon, the EXE's own code with a disc, the game on a real Windows PC or a Mac, RecompLauncher itself, and anything a person has to see or hear.
 
 ### Speed
 
