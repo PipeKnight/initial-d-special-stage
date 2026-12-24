@@ -44,7 +44,7 @@ The hash has not been compared with an independent disc database.
   | Irohazaka 1 | day, dry | finished, lost by a quarter second | [arcade-irohazaka-1.inputs](../tests/arcade-irohazaka-1.inputs) |
 
   Akagi race 3, uphill at night, was driven until time ran out at three quarters of the course. The program's table holds 34 arcade races and marks rain in only two of them, the two above. Eight are on five further courses that are not selectable yet; those are untested.
-* **Rain at Akagi** is very dark. Software and interpreted vector code agree on it, but there is no console picture to compare the brightness with.
+* **Open: rain at Akagi is very dark.** Not verified against a console. Vulkan and software agree (30 pictures, at most 34 of 255 levels and 6 pixels per picture off by more than 8), and so do compiled and interpreted vector programs. That rules out one renderer or a compiled program as the cause, not an error common to all.
 * **Opening film.** It plays to its end and the title screen follows. The file holds 106.5 s of picture and 106.3 s of sound; the recording has sound for the same 106 s, with no sample at full scale. Pictures were taken once a second. Nobody has listened to it or checked lip or beat timing.
 * **Losing.** Time up was seen on the translation and here in Myogi, and losing at the finish in Myogi race 4.
 * **Replay.** The game's own replay of the race starts and pauses. It was not watched to the end.
@@ -63,7 +63,7 @@ The hash has not been compared with an independent disc database.
 * [racing_line.py](../tools/racing_line.py) computes a line and speeds from the road in a memory dump, for a road or a circuit.
 * Every frame the driver simulates 45 button sequences over the next 50 frames with a fitted car model and takes the best. The model: steering moves 5% per frame, turning is 0.019 × steering ÷ speed, and the path follows the body by 7% per frame. After touching a wall the game cuts the steering for about a second.
 * The usable road is only about 3 m either side of the centre, so the line keeps 5.2 to 5.6 m from the stored edges.
-* `PS2_DRIVE_BLIND=1` skips drawing. A drive can then run in software, several at a time.
+* `PS2_DRIVE_BLIND=1` skips drawing. A drive can then run in software, several at a time. Checked against a fully drawn run of the same buttons, 1,200 frames each of Akagi in rain and Myogi race 4: memory at the end, guest cycles and the list of vector programs (41 and 43) are identical.
 * Before the start signal the game drives by itself and ignores the pad.
 * A button still held on the last frame used to be missing from the log, and such a replay coasted to a stop. The driver now lets go of everything on its last frame.
 
