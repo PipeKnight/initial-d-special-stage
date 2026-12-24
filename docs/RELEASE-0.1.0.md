@@ -10,23 +10,26 @@ Linux and macOS need [build dependencies](https://github.com/PipeKnight/initial-
 
 ### Driving
 
-Classic controls are the default. Space accelerates, B brakes, A and D steer, Escape is Start and F1 opens the quick menu. For analog triggers, launch with `--controls racing-triggers`: right trigger for the accelerator, left trigger for the brake, and the buttons keep working. A wheel layout is available with `--controls wheel`.
+Classic controls are the default. Space accelerates, B brakes, the left and right arrow keys steer, Escape is Start and F1 opens the quick menu. For analog triggers, launch with `--controls racing-triggers`: right trigger for the accelerator, left trigger for the brake, and the buttons keep working. A wheel layout is available with `--controls wheel`.
 
 ### What I tested
 
 **I have not played this version by hand.** A test program drove the game on Linux without a screen. It won the first 16 story stages and drove nine of the eleven courses in unaltered races, in rain, by day and at night. Story progress was still there after a restart.
 
-The packages for all three systems are built and checked on GitHub's machines without game data. On Linux I also set the game up from the disc with their contents.
+The packages for all three systems are built and checked on GitHub's machines without game data. On Linux I also set the game up from the disc with the AppImage and started it with every setting the RecompLauncher profile offers.
 
 ### Known limits
 
 - Nobody has checked the picture on a screen, the sound from speakers, a real controller, a real Windows PC or a real Mac.
 - Starting the game through RecompLauncher is untested.
+- I have not measured how this game answers to a trigger that is only partly pressed.
 - The story has not been played beyond stage 16. Two courses, Momiji and Shiona, were driven only in an altered test.
 - Akagi in rain is very dark, and headlights close behind burn the road out to white. I do not know yet whether a console shows the same.
 - Time attack, cars other than the AE86 and whole replays are untested. The first use of a new effect can stutter while it is compiled.
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/initial-d-special-stage/issues) with your system, your graphics card and the newest file from the `logs` folder.
+
+The icon is the game's official cover art. It belongs to its owners and is not covered by the MIT licence.
 
 I use AI coding tools to help implement and test the port.
 

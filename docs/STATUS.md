@@ -2,7 +2,7 @@
 
 ## 2026-12-24 · Original disc: sixteen story stages won, all eleven courses driven
 
-Everything in this section was measured on the Japanese original on the Linux server, with the current build. There is no playable package yet.
+Everything in this section was measured on the Japanese original on the Linux server, with the current build. Version 0.1.0 is being prepared.
 
 ### Image
 
@@ -88,6 +88,8 @@ The player's setup, the packages and their checks follow the pattern of my other
 * **Package files.** [Run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152) built them for Windows, Linux and macOS from `9e3f021` at the first attempt. On each system the entry program starts, lists its options and refuses a wrong image; the packaged tools build and run the made-up program; and all packages hold the same sources.
 * **Release build.** A manual start of the package workflow with a version builds the files without "-dev", collects them with their checksums, attests where they come from and verifies that. It publishes nothing. The version stands in `tools/package.py` only. The launcher profile now lies at the top of the AppImage and the tarball too; run 51643114152 was made before that, so RecompLauncher would not have found it on Linux. [LAUNCHER.md](LAUNCHER.md) lists the launcher features with their evidence.
 * **The AppImage with these changes**, built here from `2cf4d0b`, went through the same setup from the disc and started with every launcher setting.
+* **Trial build of version 0.1.0.** [Run 51644703866](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51644703866) built, compared and signed all files from `2cf4d0b`. They still carry my drawn icon. The signed AppImage set the game up from the disc, refused a wrong file and started with every launcher setting.
+* **Icon.** The packages now carry the game's official cover instead of a drawing; [ICON.md](../packaging/ICON.md) names the owners and the source. The larger icon needed `tools/launcher_zip.py` to read the Windows program in the checks. The change comes from my Bomberman Kart port.
 * **Not checked yet:** the Windows and macOS packages with the changes for the release build, the game from a disc on Windows or macOS, RecompLauncher itself, and anything a person has to see or hear.
 
 ### Speed
