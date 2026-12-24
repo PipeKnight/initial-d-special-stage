@@ -111,6 +111,9 @@ def prepare(dest, cache, source_only=False):
             raise RuntimeError("Desktop patches were skipped")
         if not source_only:
             sdks(cache, source / "third_party")
+        # zipfile drops the executable bits and port.sh starts setup.sh directly.
+        for script in (source / "scripts").glob("*.sh"):
+            script.chmod(0o755)
         (source / marker.name).write_text(version)
         source.rename(dest)
 

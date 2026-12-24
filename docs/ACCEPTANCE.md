@@ -6,12 +6,15 @@ Every item is open until a dated result names the disc image and build.
 - [ ] Boot program translated without rejected entries or unsupported instructions
 - [x] Boot, title screen and menu shown by hashed captures that repeat (2026-12-23, `51f436c3`, runner `16111fb5`, Linux)
 - [x] Early story race: start, throttle, steering, finish and result (2026-12-23, `51f436c3`, runner `16111fb5`, Linux, scripted input)
-- [ ] Myogi races 3 and 4: extra vector programs recorded (2026-12-23, `51f436c3`: none beyond story stages 1 and 2), pictures compared between renderers (passed, 30 per race), speed measured (2026-12-24, AVX2, efficiency cores: no frame over 16.7 ms on eight at 1× and 2×; 2 and 3 of 900 on two at 1×)
+- [ ] Myogi races 3 and 4: extra vector programs recorded (2026-12-23, `51f436c3`: none beyond story stages 1 and 2), pictures compared between renderers (passed, 30 per race), speed measured (2026-12-24, AVX2, efficiency cores: no frame over 16.7 ms on eight at 1× and 2×; 2, 3 and 9 of 900 on two at 1×)
 - [ ] Music, engine, speech and film sound (film plays to its end with sound, 2026-12-23; not listened to)
 - [ ] Save, full exit and reload (passed on Linux 2026-12-23 with `51f436c3`; repeat on each packaged platform)
 - [ ] 4:3 original presentation, resolution and API fallback
 - [ ] Classic pad, racing triggers, wheel
-- [ ] Windows x64, Linux x64 and macOS arm64 packages
+- [x] Setup from the disc through the packaged entry point, with every setting of the launcher profile (2026-12-24, `51f436c3`, Linux, no screen)
+- [ ] Windows x64, Linux x64 and macOS arm64 packages from one commit
+- [ ] Setup and first start on a real Windows PC and a real Mac
+- [ ] The profile used through RecompLauncher itself
 - [ ] RecompLauncher: at least 5 of 6 features on the Developer Hub card
 
 Later: English text, widescreen.

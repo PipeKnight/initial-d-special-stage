@@ -78,6 +78,15 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 
 **Not tested.** Stages after the sixteenth, the other 26 arcade races (eight on courses that are still locked), time attack, listening to the sound, analog input and wheel, Windows and macOS.
 
+### Setup and packages
+
+The player's setup, the packages and their checks follow the pattern of my other PS2 ports (Racing Battle, d7101c5). There is no release.
+
+* **Vector programs.** The setup plays the first 20 seconds of two arcade races unseen, Akagi 2 in rain and Myogi 4 at night: [prepare-rain.route](../tests/prepare-rain.route) and [prepare-night.route](../tests/prepare-night.route), 7,900 frames each from power-on without a memory card. Started from an empty set they asked for 42 and 44 programs, together for exactly the 48 known ones.
+* **Package contents**, unpacked on Linux: the tools build and run a small made-up program, reuse its vector programs on the second start, and pass the controller tests for the classic, racing trigger and wheel layouts.
+* **Setup from the disc**, through the packaged entry point on Linux, with the launcher's arguments and a folder name with spaces and brackets: a wrong file is refused, the game is translated and compiled, every vector program is prepared and found again by the next start. Then the game starts with each setting of [recomplauncher.json](../recomplauncher.json), without a real screen and in software. Everything together took 8 minutes on a busy computer and 254 MB.
+* **Not checked yet:** Windows and macOS, the finished package files, RecompLauncher itself, and anything a person has to see or hear.
+
 ### Speed
 
 24 December 2026, 19:22 to 19:28, build of `96977be`, Linux, only on efficiency cores at 3.5 GHz as a stand-in for a weak computer. Vulkan on an RTX 4000 SFF Ada that nothing else used, unpaced, no real screen. This project's other work was paused, but another program kept the performance cores of the same processor busy. 900 frames per run with [measure_races.py](../tools/measure_races.py), one run each, every vector program prepared. Range over three scenes: Myogi 3 and 4 (night) and Akagi 2 (day, rain). 60 frames a second need 16.7 ms.
@@ -145,7 +154,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 
 1. Listen to a race recording and to the film.
 2. Story stage 17, then on to the end; replay the chain from power-on and save.
-3. A player setup that prepares all vector programs before play. By the recordings, the boot and the first 20 seconds of two arcade races contain all 48: Akagi 2 (day, rain) and Myogi 4 (night). That is about 17,000 frames from the player's own disc. Not yet tried from an empty set, nor without a memory card.
+3. Packages for Windows, Linux and macOS from GitHub Actions, then a start on a real PC.
 4. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen

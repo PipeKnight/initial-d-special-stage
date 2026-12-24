@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof
+*.ico binary
+*.icns binary
+*.route text eol=lf

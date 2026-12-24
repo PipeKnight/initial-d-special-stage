@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--reference", type=Path, help="expected SHA256SUMS")
     parser.add_argument("--timeout", type=int, default=3000)
     parser.add_argument("--env", action="append", default=[], metavar="PS2_NAME=VALUE")
-    parser.add_argument("--build", default="build-avx2", help="folder of the runner under --work; its vector programs are kept apart")
+    parser.add_argument("--build", default="build", help="folder of the runner under --work; its vector programs are kept apart")
     parser.add_argument("--runner", default="ps2run", help="ps2run-drive for the test driver (tools/driver.py)")
     parser.add_argument("--patches", type=Path, help="memory patches for an altered test; such a run says nothing about the original game")
     args = parser.parse_args()

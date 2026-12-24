@@ -6,14 +6,18 @@ from pathlib import Path
 import re
 import struct
 
+EDITIONS = {"SLPM-65268": "--ntsc"}  # serial of each known edition -> video option for the runner
+PROGRAM = "af2ae3185348cd6824f4f18e1c292f7a7cd51419e9ca897a2796799bb100f2c9"  # its boot program, version 1.01
+
 
 class Iso:
     def __init__(self, path):
         self.stream = open(path, "rb")
         self.stream.seek(0, 2)
         self.length = self.stream.tell()
-        volume = self.at(16 * 2048, 2048)
+        volume = self.at(16 * 2048, 2048) if self.length >= 17 * 2048 else b""
         if volume[1:6] != b"CD001":
+            self.stream.close()
             raise ValueError("Not an ISO 9660 image with 2048-byte sectors")
         self.label = volume[40:72].decode("ascii", "replace").strip()
         self.created = volume[813:829].decode("ascii", "replace")
@@ -88,6 +92,43 @@ def inspect(iso):
         "elf_bytes": len(program), "elf_sha256": hashlib.sha256(program).hexdigest(), "entry": hex(entry),
         "segments": [[hex(a), hex(b), hex(c), d] for a, b, c, d in segments], "files": len(iso.files),
     }, program
+
+
+def identify(iso):
+    """The serial, the name and bytes of the boot program and the fields of SYSTEM.CNF; refuses other games."""
+    if "/SYSTEM.CNF;1" not in iso.files:
+        raise ValueError("No SYSTEM.CNF: not a PlayStation 2 game disc")
+    fields = dict(re.findall(r"^\s*(\w+)\s*=\s*(\S+)", iso.read("/SYSTEM.CNF;1", 4096).decode("ascii", "replace"), re.M))
+    boot = re.fullmatch(r"cdrom0:\\?([^;\s]+)(?:;1)?", fields.get("BOOT2", ""), re.I)
+    if not boot:
+        raise ValueError("SYSTEM.CNF names no boot program")
+    program = boot[1].upper()
+    serial = re.fullmatch(r"([A-Z]{4})_(\d{3})\.(\d{2})", program)
+    serial = f"{serial[1]}-{serial[2]}{serial[3]}" if serial else program
+    if serial not in EDITIONS:
+        raise ValueError(f"Expected Initial D: Special Stage {', '.join(EDITIONS)}; found {serial}")
+    data = iso.read(f"/{program};1")
+    if data[:4] != b"\x7fELF":
+        raise ValueError(f"{program} is not a program")
+    return serial, program, data, fields
+
+
+def known(program):
+    """The list of code addresses belongs to one version of the program."""
+    if hashlib.sha256(program).hexdigest() != PROGRAM:
+        raise ValueError("This is another version of the game, or its program was changed, for example by a translation. "
+                         "Only the original version 1.01 is supported")
+
+
+def prepare(iso, game):
+    """Write the boot program and a short description of the disc for tools/build.py."""
+    serial, program, data, fields = identify(iso)
+    game.mkdir(parents=True, exist_ok=True)
+    (game / program).write_bytes(data)
+    info = {"serial": serial, "program": program, "video": EDITIONS[serial], "system_cnf": fields,
+            "elf_sha256": hashlib.sha256(data).hexdigest(), "files": len(iso.files)}
+    (game / "disc.json").write_text(json.dumps(info, indent=2) + "\n")
+    return info
 
 
 def main():

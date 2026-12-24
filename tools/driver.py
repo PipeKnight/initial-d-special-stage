@@ -8,7 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--work", type=Path, required=True)
-parser.add_argument("--build", default="build-avx2", help="folder of the runner under --work")
+parser.add_argument("--build", default="build", help="folder of the runner under --work")
 args = parser.parse_args()
 build = args.work.resolve() / args.build
 runtime = Path(next(l for l in (build / "CMakeCache.txt").read_text().splitlines()

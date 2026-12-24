@@ -1,21 +1,54 @@
 # Initial D: Special Stage Recomp
 
-Early research into a static recompilation of *Initial D: Special Stage* (SEGA, PlayStation 2, Japan, `SLPM-65268`). There is no playable build. See the [development status](docs/STATUS.md).
+An independent port of *Initial D: Special Stage* (頭文字D Special Stage, SEGA, 2003) for PlayStation 2. It compiles the game on your
+computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65268`, version 1.01, only. The game's menus
+and story are in Japanese.
 
-You need your own disc. This repository holds no game code, artwork, sound or BIOS files, and everything produced from the disc stays in `local/`, outside Git.
+**There is no release and no download yet.** On Linux a test program has won the first 16 story stages and driven all eleven courses, and
+progress survived a restart. All of that ran without a window. Nobody has played it by hand, and Windows and macOS are untested. See
+[status](docs/STATUS.md) for what has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
 
-## Build on Linux x64
+No game data is included: no code, artwork, sound or BIOS files. You need an `.iso` image of your own disc.
 
-Needs Python 3.10+, Clang 18, CMake 3.24+, Ninja and SDL2 development files.
+## Playing
+
+This is how it will work once there are packages.
+
+| System | File | Needed first |
+| --- | --- | --- |
+| Windows x64 | `InitialDSpecialStage-Windows-x64.exe`, or the Easy Setup ZIP for RecompLauncher | nothing; the first start downloads the build tools |
+| Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
+| macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg` | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+
+Start it and choose your disc image. The first start builds the game and then plays the beginning of two races unseen, so that nothing has
+to be compiled during play. That takes several minutes. Later starts go straight to the game. Memory card, keys, quick saves and logs are
+kept in the data folder: `%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
+`~/Library/Application Support/InitialDSpecialStageRecomp`.
+
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
+- `--help` lists every option.
+
+## Developing
+
+Linux x64 with Python 3.10+, Clang 18, CMake 3.24+, Ninja and SDL2 development files:
 
 ```sh
-python3 tools/disc.py "/path/to/disc.iso"                  # identify the disc
-python3 tools/build.py --disc "/path/to/disc.iso"          # translate and build
-python3 tools/probe.py "/path/to/disc.iso" boot --frames 600   # run without a window and hash the pictures
+python3 tools/disc.py IMAGE.iso local/game                                          # identify the disc and take its boot program
+python3 tools/build.py --entries config/af2ae3185348.entries.txt --cpu auto         # translate and build the runner
+python3 tools/probe.py IMAGE.iso menu --route tests/menu.inputs --frames 1700       # run without a window and hash the pictures
+python3 -m unittest discover -s tests                                               # needs no disc
+python3 tools/package.py                                                            # packages for this system, in local/packages
 ```
 
-Use a separate `--work` directory for each disc image and for each version of the patches. `build.py --cpu` chooses the instructions the runner may use (AVX2, SSE4.1 or SSE2); by default it takes the best this computer has.
+Use a separate `--work` directory for each disc image and for each version of the patches. `config/` lists code addresses that the
+translator cannot find by itself; `tools/scan_entries.py` found them. For the Windows package see
+[docs/WINDOWS-PACKAGE.md](docs/WINDOWS-PACKAGE.md). Images, the boot program, generated code, saves and captures stay under `local/`,
+outside Git.
 
 ## Credits
 
-The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios) documented this game's extra vector programs. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in
+[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
+[ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
+documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
