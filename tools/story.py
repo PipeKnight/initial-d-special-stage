@@ -6,14 +6,17 @@
 FOLDER/STAGE/ holds checkpoint.state, ram.bin and frame.txt of that stage's race start. The test driver (tools/driver.py) runs with
 PS2_DRIVE_STORY=1 and draws only around its captures. First three lines are tried over the whole race. If none wins, or with --sections,
 the race is searched in sections: all lines start from one saved state, the one that gets furthest is kept, and the next section starts
-on its way. A win leaves the next stage's folder, the buttons in FOLDER/STAGE.inputs and the vector programs that no earlier run had
-asked for in FOLDER/STAGE/new-programs. A stage of several races continues in FOLDER/STAGE.2 and so on.
+on its way. Where no line goes on, it tries other lines and then goes back to the next best line of the section before. A win leaves the
+next stage's folder, the buttons in FOLDER/STAGE.inputs and the vector programs that no earlier run had asked for in
+FOLDER/STAGE/new-programs. A stage of several races continues in FOLDER/STAGE.2 and so on.
 """
 import argparse
+import json
 import re
 import shutil
 import subprocess
 from pathlib import Path
+from random import Random
 
 ROOT = Path(__file__).resolve().parents[1]
 # grip, margin and brake for tools/racing_line.py, then PS2_DRIVE_CALM and PS2_DRIVE_BAND
@@ -63,6 +66,10 @@ class Run:
                     kept.append(f"{frame}:{button}:{min(int(length), until - int(frame)) if until else length}")
         return kept
 
+    def goes_on(self):
+        """Not standing at the end and, where that decides the race, not passed."""
+        return float(self.rows[-1][16]) > 25 and (not self.args.ahead or int(self.rows[-1][1]) > int(self.rows[-1][14]))
+
     def score(self):
         """How far the car got: metres along the course, a second of its speed, and less when it is off the line. An ended race beats all
         unless it is known to be lost."""
@@ -99,32 +106,74 @@ def whole(args, here, stage, lines, first):
     return (best, best.presses()) if best.ready and best.ready[1] in (stage, stage + 1) else (None, [])
 
 
-def sections(args, here, stage, lines, first):
-    """Each line is judged after --horizon frames, but only the first --section frames of the best one are kept."""
-    state, presses, start = here / "checkpoint.state", [], first
-    for n in range(80):
-        runs = side_by_side([lambda i=i: Run(args, here, f"{here.name}-s{n}-{i}", lines[i], state, start, start + args.section,
+def plan(here, name, values):
+    """A line for the test driver with these limits, and how it follows it."""
+    grip, margin, brake, calm, band = values
+    line = here / f"{name}.txt"
+    subprocess.run(["python3", "-B", ROOT / "tools/racing_line.py", here / "ram.bin", line, "--grip", grip, "--margin", margin, "--brake", brake,
+                    "--top", "1.15"], check=True, stdout=subprocess.DEVNULL)
+    return line, calm, band
+
+
+def other(random, values):
+    """A planned line with its limits moved a little."""
+    return tuple(f"{float(v) * random.uniform(low, high):.5f}" for v, (low, high) in zip(values, ((.8, 1.15), (.75, 1.3), (.55, 1.3), (.7, 1.4), (.7, 1.4))))
+
+
+def sections(args, here, stage, lines, first, tables):
+    """Each line is judged after --horizon frames, but only the first --section frames of the best one are kept. If no line goes on, the same
+    section is tried with other lines, and after that the next best line of the section before."""
+    random = Random(args.seed)
+    way = []  # for each section so far: the lines that went on and were not taken yet, best first
+    node = (here / "checkpoint.state", first, [])
+    turn, memory = 0, here / "search.json"
+    if args.resume and memory.is_file():
+        way, node, turn = json.loads(memory.read_text())
+    for _ in range(args.rounds):
+        memory.write_text(json.dumps((way, node, turn), default=str))
+        state, start, presses = node
+        depth, mark = len(way), f"{here.name}-s{len(way)}" + (f"r{turn}" if turn else "")
+        if turn:
+            lines = [plan(here, f"other-{i}", other(random, tables[i])) for i in range(len(tables))]
+        runs = side_by_side([lambda i=i: Run(args, here, f"{mark}-{i}", lines[i], state, start, start + args.section,
                                              start + args.horizon) for i in range(len(lines))])
-        print(f"  section {n}: scores", " ".join(f"{r.score():.0f}" for r in runs), end="; ", flush=True)
-        for best in sorted(runs, key=Run.score, reverse=True):
-            if best.lost:
-                print("every line loses here", flush=True)
-                return None, []
-            if best.score() < 1e7:
-                break
-            if not best.ready:  # the race is over: the menus show who won
-                best = Run(args, here, f"{here.name}-s{n}-end", best.choice, state, start, start + args.horizon + 5000).finish()
-            if best.ready and best.ready[1] in (stage, stage + 1):
+        print(f"  section {depth}{f', turn {turn}' if turn else ''}: scores", " ".join(f"{r.score():.0f}" for r in runs), end="; ", flush=True)
+        alive, checked = [], False
+        for run in sorted(runs, key=Run.score, reverse=True):
+            if run.lost:
+                continue
+            if run.score() < 1e7:
+                if run.goes_on():
+                    alive.append(run)
+                continue
+            if not run.ready and not checked:  # the race is over: the menus show who won
+                checked = True
+                run = Run(args, here, f"{mark}-end", run.choice, state, start, start + args.horizon + 5000).finish()
+            if run.ready and run.ready[1] in (stage, stage + 1):
                 print("won", flush=True)
-                return best, presses + best.presses()
-        else:
-            print("no line goes on", flush=True)
-            return None, []
-        kept = [r for r in best.rows if int(r[0]) < best.save]
-        row = kept[-1] if kept else best.rows[0]
-        print(f"line {runs.index(best)}: division {row[1]}, rival {row[14]}, walls {row[12]}", flush=True)
-        presses += best.presses(best.save)
-        state, start = best.out / "checkpoint.state", best.save
+                return run, presses + run.presses()
+        way.append([])
+        for run in alive:
+            kept = [r for r in run.rows if int(r[0]) < run.save]
+            row = kept[-1] if kept else run.rows[0]
+            way[-1].append((f"{run.name}: division {row[1]}, rival {row[14]}, walls {row[12]}", run.out / "checkpoint.state", run.save,
+                            presses + run.presses(run.save)))
+        if not alive:
+            way.pop()
+            if turn < args.turns:
+                turn += 1
+                print("no line goes on, other lines", flush=True)
+                continue
+            while way and not way[-1]:
+                way.pop()
+            if not way:
+                print("no line goes on", flush=True)
+                return None, []
+            print(f"back to section {len(way) - 1}", flush=True)
+        best, *node = way[-1].pop(0)
+        del way[-1][args.width - 1:]
+        turn = 0
+        print(f"    {best}", flush=True)
     return None, []
 
 
@@ -141,20 +190,22 @@ def main():
     parser.add_argument("--horizon", type=int, default=1500, help="frames after which the lines of a section are compared")
     parser.add_argument("--hairpins", action="store_true", help="also try lines with early braking")
     parser.add_argument("--ahead", action="store_true", help="the rival must not get past: the lead counts too")
+    parser.add_argument("--turns", type=int, default=1, help="how often a section without a good line is tried with other lines")
+    parser.add_argument("--width", type=int, default=3, help="lines of a section that may be continued, one after another")
+    parser.add_argument("--rounds", type=int, default=80, help="sections in all, with repeats")
+    parser.add_argument("--seed", type=int, default=1, help="for the other lines")
+    parser.add_argument("--resume", action="store_true", help="go on with a search that was stopped (FOLDER/STAGE/search.json)")
     parser.add_argument("--sections", action="store_true", help="skip the whole-race attempts for the first stage")
     args = parser.parse_args()
     name = args.stage
     while (stage := int(name.split(".")[0])) < args.until:
         here = args.folder / name
         first = int((here / "frame.txt").read_text())
-        lines = []
-        for i, (grip, margin, brake, calm, band) in enumerate(HAIRPINS + LINES if args.hairpins else LINES):
-            lines.append((here / f"line-{i}.txt", calm, band))
-            subprocess.run(["python3", "-B", ROOT / "tools/racing_line.py", here / "ram.bin", lines[-1][0], "--grip", grip, "--margin", margin, "--brake", brake,
-                            "--top", "1.15"], check=True, stdout=subprocess.DEVNULL)
+        tables = HAIRPINS + LINES if args.hairpins else LINES
+        lines = [plan(here, f"line-{i}", values) for i, values in enumerate(tables)]
         best, presses = (None, []) if args.sections and name == args.stage else whole(args, here, stage, lines, first)
         if not best:
-            best, presses = sections(args, here, stage, lines, first)
+            best, presses = sections(args, here, stage, lines, first, tables)
         if not best:
             raise SystemExit(f"Stage {name} was not won")
         leg = int((name + ".1").split(".")[1])

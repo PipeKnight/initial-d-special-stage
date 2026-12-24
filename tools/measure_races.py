@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time three arcade races frame by frame, for several builds, scales and sets of processor cores.
+"""Time arcade races frame by frame, for several builds, scales and sets of processor cores.
 
     measure_races.py DISC --prepare                                  # any time: compile every vector program the races ask for
     measure_races.py DISC --cores 12-19 --cores 12-13                # on an idle machine
@@ -7,7 +7,8 @@
 Each run resumes a state saved just before the start signal, replays the recorded buttons and lets the runtime write the wall time of
 every frame (PS2_FRAME_LOG), unpaced, through the window code but without a screen. SDL's own software drawing of the finished picture
 is left out, because players get it from the graphics card. A run that had to interpret or compile a vector program stops the script.
-WORK/states holds myogi-3.state, myogi-4.state (night, dry) and akagi-2.state (day, rain); they are local, like the card.
+WORK/states holds a state of frame 7200 for each race: myogi-3, myogi-4 and happogahara-1 (night, dry), akagi-2 (day, rain) and
+irohazaka-1 (day, dry). They are local, like the card. Without --race it times the first three.
 "Low" is the average rate of the slowest hundredth of the frames. 60 frames a second need 16.7 ms.
 Nothing here is evidence unless the cores and the graphics card are otherwise idle; the load average is printed for that reason.
 """
@@ -21,7 +22,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RACES = {"myogi-3": "myogi-race-3.inputs", "myogi-4": "myogi-race-4.inputs", "akagi-2": "arcade-akagi-2.inputs"}
+RACES = {"myogi-3": "myogi-race-3.inputs", "myogi-4": "myogi-race-4.inputs", "akagi-2": "arcade-akagi-2.inputs",
+         "irohazaka-1": "arcade-irohazaka-1.inputs", "happogahara-1": "arcade-happogahara-1.inputs"}
 FIRST = 7500  # the car drives, and nothing of the loading of the state is left
 
 
@@ -84,7 +86,7 @@ def main():
     args.card = args.card or args.work / "states/card.ps2"
     began = time.monotonic()
     args.deadline = began + args.total
-    builds, races, cores = args.build or ["build-avx2", "build-sse2"], args.race or list(RACES), args.cores or ["all"]
+    builds, races, cores = args.build or ["build-avx2", "build-sse2"], args.race or list(RACES)[:3], args.cores or ["all"]
     if args.prepare:
         for build in builds:
             for race in races:
@@ -96,7 +98,7 @@ def main():
                 print(f"{build}, {race}: prepared", flush=True)
         return
     print(f"{args.frames} frames from frame {FIRST} on, Vulkan, load average {os.getloadavg()[0]:.1f}", flush=True)
-    print(f"{'build':12} {'race':8} scale cores   mean ms  fps  low fps  worst ms (frame)  over 16.7 ms", flush=True)
+    print(f"{'build':12} {'race':13} scale cores   mean ms  fps  low fps  worst ms (frame)  over 16.7 ms", flush=True)
     for turn in range(args.repeat):
         for n, scale in enumerate(args.scales.split(",")):
             for core in cores if n == 0 else cores[:1]:
@@ -106,7 +108,7 @@ def main():
                         ms = sorted((float(r[1]), int(r[0])) for r in rows)
                         slow = [m for m, _ in ms[-max(1, len(ms) // 100):]]
                         mean = sum(m for m, _ in ms) / len(ms)
-                        print(f"{build:12} {race:8} {scale + 'x':5} {core:7} {mean:7.2f} {1000 / mean:5.0f} {1000 * len(slow) / sum(slow):7.0f}"
+                        print(f"{build:12} {race:13} {scale + 'x':5} {core:7} {mean:7.2f} {1000 / mean:5.0f} {1000 * len(slow) / sum(slow):7.0f}"
                               f"  {ms[-1][0]:8.1f} ({ms[-1][1]}) {sum(m > 16.7 for m, _ in ms):9}", flush=True)
     print(f"{time.monotonic() - began:.0f} s in all, load average {os.getloadavg()[0]:.1f}")
 

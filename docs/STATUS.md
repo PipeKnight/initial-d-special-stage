@@ -110,6 +110,7 @@ The player's setup, the packages and their checks follow the pattern of my other
 | | SSE2 | 86 to 95 | 52 to 59 | 21.1 | 6, 15, 21 |
 
 * On eight such cores no frame misses 60 a second, not even at 2×. On two cores a few in a hundred at most do, and the rain race is the hardest. 2× on two cores was not measured.
+* **Irohazaka and Happogahara** were only compared with Akagi in rain, on a busy computer, twice 300 frames each at 4x and 1x in turn: Irohazaka took between 21% less and 11% more time a frame than Akagi. One earlier run in a window had reached only 445 frames in four minutes there; the same run again reached 2,416, so I put that down to the other work on the computer.
 * **One frame took 733 ms**: SSE4.1, Myogi 3, 1×, two cores, frame 8161. It is unexplained. Another project saw a single frame like it on the same computer that never came back in ten repeats, so the computer is being looked at first.
 * An earlier measurement the same day, build of `d9cfdfb`, SSE2, gave 13.2 to 13.7 ms per frame for Myogi 3 and 4 on 8 and on 2 cores. It ran without the window code, so the two are not a before and after.
 * With all vector programs interpreted, that build took 68 to 87 ms per frame, about 12 to 15 frames a second. All 48 have to be prepared before play.
