@@ -85,7 +85,9 @@ The player's setup, the packages and their checks follow the pattern of my other
 * **Vector programs.** The setup plays the first 20 seconds of two arcade races unseen, Akagi 2 in rain and Myogi 4 at night: [prepare-rain.route](../tests/prepare-rain.route) and [prepare-night.route](../tests/prepare-night.route), 7,900 frames each from power-on without a memory card. Started from an empty set they asked for 42 and 44 programs, together for exactly the 48 known ones.
 * **Package contents**, unpacked on Linux: the tools build and run a small made-up program, reuse its vector programs on the second start, and pass the controller tests for the classic, racing trigger and wheel layouts.
 * **Setup from the disc**, through the packaged entry point on Linux, with the launcher's arguments and a folder name with spaces and brackets: a wrong file is refused, the game is translated and compiled, every vector program is prepared and found again by the next start. Then the game starts with each setting of [recomplauncher.json](../recomplauncher.json), without a real screen and in software. Everything together took 8 minutes on a busy computer and 254 MB.
-* **Not checked yet:** Windows and macOS, the finished package files, RecompLauncher itself, and anything a person has to see or hear.
+* **Package files.** [Run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152) built them for Windows, Linux and macOS from `9e3f021` at the first attempt. On each system the entry program starts, lists its options and refuses a wrong image; the packaged tools build and run the made-up program; and all packages hold the same sources.
+* **Release build.** A manual start of the package workflow with a version builds the files without "-dev", collects them with their checksums, attests where they come from and verifies that. It publishes nothing. The version stands in `tools/package.py` only. The launcher profile now lies at the top of the AppImage and the tarball too; run 51643114152 was made before that, so RecompLauncher would not have found it on Linux. [LAUNCHER.md](LAUNCHER.md) lists the launcher features with their evidence.
+* **Not checked yet:** the packages with the changes for the release build, the game from a disc on Windows or macOS, RecompLauncher itself, and anything a person has to see or hear.
 
 ### Speed
 
@@ -154,7 +156,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 
 1. Listen to a race recording and to the film.
 2. Story stage 17, then on to the end; replay the chain from power-on and save.
-3. Packages for Windows, Linux and macOS from GitHub Actions, then a start on a real PC.
+3. The packages on a real Windows PC and a real Mac.
 4. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen

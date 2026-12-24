@@ -12,9 +12,9 @@ Every item is open until a dated result names the disc image and build.
 - [ ] 4:3 original presentation, resolution and API fallback
 - [ ] Classic pad, racing triggers, wheel
 - [x] Setup from the disc through the packaged entry point, with every setting of the launcher profile (2026-12-24, `51f436c3`, Linux, no screen)
-- [ ] Windows x64, Linux x64 and macOS arm64 packages from one commit
+- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit ([run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152), 9e3f021)
 - [ ] Setup and first start on a real Windows PC and a real Mac
-- [ ] The profile used through RecompLauncher itself
+- [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
 - [ ] RecompLauncher: at least 5 of 6 features on the Developer Hub card
 
 Later: English text, widescreen.
