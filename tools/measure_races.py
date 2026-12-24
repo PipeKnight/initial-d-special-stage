@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Time Myogi night races 3 and 4 with every vector program prepared, and with all of them interpreted.
+"""Time three arcade races frame by frame, for several builds, scales and sets of processor cores.
 
-    measure_races.py DISC WORK CHECKPOINT3 CHECKPOINT4 CARD [--gs vulkan] [--cpus 0-3]
+    measure_races.py DISC --prepare                                  # any time: compile every vector program the races ask for
+    measure_races.py DISC --cores 12-19 --cores 12-13                # on an idle machine
 
-Each run resumes a checkpoint just before the start signal and replays the recorded buttons. The runtime's PS2_TIME switch gives the
-wall time per frame of a fixed range, unpaced and without pictures. "Prepared" uses the vector programs compiled in WORK/vu and stops
-if the runner had to compile another one. "Interpreted" is the worst case for a device that has none of them.
-Nothing here is evidence unless the processor cores are otherwise idle; the load average is printed for that reason.
+Each run resumes a state saved just before the start signal, replays the recorded buttons and lets the runtime write the wall time of
+every frame (PS2_FRAME_LOG), unpaced, through the window code but without a screen. SDL's own software drawing of the finished picture
+is left out, because players get it from the graphics card. A run that had to interpret or compile a vector program stops the script.
+WORK/states holds myogi-3.state, myogi-4.state (night, dry) and akagi-2.state (day, rain); they are local, like the card.
+"Low" is the average rate of the slowest hundredth of the frames. 60 frames a second need 16.7 ms.
+Nothing here is evidence unless the cores and the graphics card are otherwise idle; the load average is printed for that reason.
 """
 import argparse
 import os
@@ -18,61 +21,94 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+RACES = {"myogi-3": "myogi-race-3.inputs", "myogi-4": "myogi-race-4.inputs", "akagi-2": "arcade-akagi-2.inputs"}
+FIRST = 7500  # the car drives, and nothing of the loading of the state is left
 
 
-def run(args, race, state, first, count, interpreted):
+def run(args, race, build, scale, cores):
     left = args.deadline - time.monotonic()
-    if left < 5:
+    if left < 10:
         raise SystemExit("Out of time; the lines above are complete")
+    state, last = args.work / "states" / f"{race}.state", FIRST + args.frames
     with tempfile.TemporaryDirectory(dir=args.work) as folder:
-        card = Path(folder) / "card.ps2"
-        shutil.copyfile(args.card, card)
-        command = [args.work / "build/ps2run", args.work / "game/SLPM_652.68", "--disc", args.disc, "--ntsc",
-                   "--game-dir", folder, "--quick-dir", folder, "--no-record", "--memcard", card, "--load-state", state, "--frames", first + count + 5, "--misses", Path(folder) / "misses.txt"]
-        for line in (ROOT / f"tests/myogi-race-{race}.inputs").read_text().splitlines():
-            if line and line[0] != "#" and int(line.split(":")[0]) >= 7200:
+        folder = Path(folder)
+        shutil.copyfile(args.card, folder / "card.ps2")
+        command = [args.work / build / "ps2run", args.work / "game/SLPM_652.68", "--disc", args.disc, "--ntsc", "--window",
+                   "--game-dir", folder, "--quick-dir", folder, "--no-record", "--memcard", folder / "card.ps2", "--load-state", state,
+                   "--frames", last, "--misses", folder / "misses.txt"]
+        for line in (ROOT / "tests" / RACES[race]).read_text().splitlines():
+            if line and line[0] != "#" and 7200 <= int(line.split(":")[0]) <= last:
                 command += ["--press", line]
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
-        env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(args.work / "vu"), PS2_VU_CXX=shutil.which("clang++"), PS2_NO_LOG_COPY="1",
-                   PS2_TIME=f"{first},{count}", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
-        env.update({"PS2_GS": "cpu"} if args.gs == "cpu" else {"PS2_GPU_BACKEND": "vulkan"})
-        if interpreted:
-            env["PS2_VU_INTERPRET"] = "1"
-        prefix = ["taskset", "-c", args.cpus] if args.cpus else []
+        vu = args.work / build.replace("build", "vu", 1)
+        vu.mkdir(exist_ok=True)
+        env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(vu), PS2_VU_CXX=shutil.which("clang++"), PS2_NO_LOG_COPY="1", PS2_NO_SDL_PICTURE="1",
+                   PS2_NO_LIMIT="1", PS2_AUTO_SCALE="0", PS2_SCALE=scale, PS2_FRAME_LOG=str(folder / "frames.txt"), PS2_GPU_BACKEND="vulkan",
+                   SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        if args.prepare:
+            env["PS2_VU_LIVE_DRAIN"] = "1"
+        prefix = ["taskset", "-c", cores] if cores != "all" else []
         try:
-            text = subprocess.run([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, timeout=min(args.limit, left)).stdout.decode(errors="replace")
+            done = subprocess.run([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=min(args.limit, left))
         except subprocess.TimeoutExpired:
-            raise SystemExit(f"race {race}: a run was stopped by the time limit; the lines above are complete") from None
-    took = re.search(r"\[time\] frames .*?: ([\d.]+) ms", text)
-    if not took:
-        raise SystemExit(f"race {race}: no time line\n{text[-800:]}")
-    if not interpreted and "new vector programs compiled" in text:
-        raise SystemExit(f"race {race}: a vector program was missing; the run is not a prepared one")
-    return float(took[1])
+            raise SystemExit(f"{race}: a run was stopped by the time limit; the lines above are complete") from None
+        text = done.stdout.decode(errors="replace")
+        log = folder / "frames.txt"
+        rows = [l.split() for l in log.read_text().splitlines()[1:]] if log.is_file() else []
+        missing = (folder / "misses.txt").exists()
+    rows = [r for r in rows if int(r[0]) >= FIRST]
+    if done.returncode or "frame limit reached" not in text or missing or "WebGPU unavailable" in text or len(rows) < args.frames - 5:
+        raise SystemExit(f"{race}: incomplete run, {len(rows)} frames logged\n{text[-800:]}")
+    compiled = "new vector programs compiled" in text or any(int(r[6]) for r in rows)
+    if compiled and not args.prepare:
+        raise SystemExit(f"{race}: a vector program was not prepared; run --prepare first")
+    return rows, compiled
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("disc", "work", "state3", "state4", "card"):
-        parser.add_argument(name, type=lambda p: Path(p).resolve())
-    parser.add_argument("--gs", choices=("cpu", "vulkan"), default="vulkan")
-    parser.add_argument("--cpus", help="cores for taskset")
-    parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--frames", type=int, default=1800, help="frames per prepared run, from 7500 on")
-    parser.add_argument("--slow-frames", type=int, default=300, help="frames per interpreted run")
+    parser.add_argument("disc", type=lambda p: Path(p).resolve(strict=True))
+    parser.add_argument("--work", type=lambda p: Path(p).resolve(strict=True), default=ROOT / "local")
+    parser.add_argument("--card", type=lambda p: Path(p).resolve(strict=True), help="default WORK/states/card.ps2")
+    parser.add_argument("--build", action="append", help="folder of a runner under WORK; default build-avx2 and build-sse2")
+    parser.add_argument("--cores", action="append", help="processor list for taskset; repeat for several, default all")
+    parser.add_argument("--scales", default="1,2", help="the scales after the first are timed on the first set of cores only")
+    parser.add_argument("--race", action="append", choices=RACES)
+    parser.add_argument("--frames", type=int, default=900)
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--prepare", action="store_true", help="compile vector programs; no times are printed")
     parser.add_argument("--limit", type=int, default=120, help="seconds before one run is stopped")
-    parser.add_argument("--total", type=int, default=540, help="seconds for everything")
+    parser.add_argument("--total", type=int, default=600, help="seconds for everything")
     args = parser.parse_args()
+    args.card = args.card or args.work / "states/card.ps2"
     began = time.monotonic()
     args.deadline = began + args.total
-    for race, state in ((3, args.state3), (4, args.state4)):
-        for label, count, interpreted, repeat in (("prepared", args.frames, False, args.repeat),
-                                                  ("prepared, short range", args.slow_frames, False, 1),
-                                                  ("interpreted, short range", args.slow_frames, True, 1)):
-            times = [run(args, race, state, 7500, count, interpreted) for _ in range(repeat)]
-            print(f"race {race}, {label}, {count} frames: {' '.join(f'{t:.2f}' for t in times)} ms per frame", flush=True)
-    print(f"{time.monotonic() - began:.0f} s in all, {args.gs}, load average {os.getloadavg()[0]:.1f}")
+    builds, races, cores = args.build or ["build-avx2", "build-sse2"], args.race or list(RACES), args.cores or ["all"]
+    if args.prepare:
+        for build in builds:
+            for race in races:
+                for _ in range(4):
+                    if not run(args, race, build, "1", cores[0])[1]:
+                        break
+                else:
+                    raise SystemExit(f"{race}: vector programs are still being compiled after four runs")
+                print(f"{build}, {race}: prepared", flush=True)
+        return
+    print(f"{args.frames} frames from frame {FIRST} on, Vulkan, load average {os.getloadavg()[0]:.1f}", flush=True)
+    print(f"{'build':12} {'race':8} scale cores   mean ms  fps  low fps  worst ms (frame)  over 16.7 ms", flush=True)
+    for turn in range(args.repeat):
+        for n, scale in enumerate(args.scales.split(",")):
+            for core in cores if n == 0 else cores[:1]:
+                for race in races:
+                    for build in builds:
+                        rows, _ = run(args, race, build, scale, core)
+                        ms = sorted((float(r[1]), int(r[0])) for r in rows)
+                        slow = [m for m, _ in ms[-max(1, len(ms) // 100):]]
+                        mean = sum(m for m, _ in ms) / len(ms)
+                        print(f"{build:12} {race:8} {scale + 'x':5} {core:7} {mean:7.2f} {1000 / mean:5.0f} {1000 * len(slow) / sum(slow):7.0f}"
+                              f"  {ms[-1][0]:8.1f} ({ms[-1][1]}) {sum(m > 16.7 for m, _ in ms):9}", flush=True)
+    print(f"{time.monotonic() - began:.0f} s in all, load average {os.getloadavg()[0]:.1f}")
 
 
 if __name__ == "__main__":

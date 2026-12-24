@@ -1,4 +1,4 @@
-"""Link a second runner, build/ps2run-drive, that contains the test driver. The normal runner is not changed.
+"""Link a second runner, ps2run-drive, that contains the test driver. The normal runner is not changed.
 With PS2_DRIVE_BLIND=1 the second runner draws nothing (use the software renderer): quick runs for tuning, no pictures."""
 import argparse
 from pathlib import Path
@@ -8,8 +8,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--work", type=Path, required=True)
-build = parser.parse_args().work.resolve() / "build"
-runtime = ROOT / "local/backend/runtime/src"
+parser.add_argument("--build", default="build-avx2", help="folder of the runner under --work")
+args = parser.parse_args()
+build = args.work.resolve() / args.build
+runtime = Path(next(l for l in (build / "CMakeCache.txt").read_text().splitlines()
+                    if l.startswith("CMAKE_HOME_DIRECTORY:")).split("=", 1)[1]) / "runtime/src"
 begin, call, draw = "void apply_presses() {", "    apply_presses();\n", "        if (!trace::any() || trace::draw(s, needed)) {"
 CHANGES = {
     "system.cpp": ("#include <cmath>\n#include <cstring>\n#include <vector>\n",

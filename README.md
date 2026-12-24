@@ -14,8 +14,8 @@ python3 tools/build.py --disc "/path/to/disc.iso"          # translate and build
 python3 tools/probe.py "/path/to/disc.iso" boot --frames 600   # run without a window and hash the pictures
 ```
 
-Use a separate `--work` directory for each disc image.
+Use a separate `--work` directory for each disc image and for each version of the patches. `build.py --cpu` chooses the instructions the runner may use (AVX2, SSE4.1 or SSE2); by default it takes the best this computer has.
 
 ## Credits
 
-The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in [patches](patches/order.txt). It builds on [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios) documented this game's extra vector programs. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios) documented this game's extra vector programs. This is an unofficial project, unconnected to SEGA or the owners of Initial D.

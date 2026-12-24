@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--reference", type=Path, help="expected SHA256SUMS")
     parser.add_argument("--timeout", type=int, default=3000)
     parser.add_argument("--env", action="append", default=[], metavar="PS2_NAME=VALUE")
+    parser.add_argument("--build", default="build-avx2", help="folder of the runner under --work; its vector programs are kept apart")
     parser.add_argument("--runner", default="ps2run", help="ps2run-drive for the test driver (tools/driver.py)")
     parser.add_argument("--patches", type=Path, help="memory patches for an altered test; such a run says nothing about the original game")
     args = parser.parse_args()
@@ -44,7 +45,7 @@ def main():
     if args.route:
         presses += [line.split("#")[0].strip() for line in args.route.read_text().splitlines()
                     if line.split("#")[0].strip()]
-    command = [work / "build" / args.runner, program, "--disc", args.disc.resolve(strict=True), "--pal" if info["video"] == "PAL" else "--ntsc",
+    command = [work / args.build / args.runner, program, "--disc", args.disc.resolve(strict=True), "--pal" if info["video"] == "PAL" else "--ntsc",
                "--game-dir", out, "--quick-dir", out, "--no-record", "--frames", str(args.frames),
                "--frame-every", str(args.every), "--frames-dir", out, "--misses", out / "misses.txt"]
     for press in presses:
@@ -58,7 +59,7 @@ def main():
             shutil.copyfile(args.card, out / "card.ps2")
         command += ["--memcard", out / "card.ps2"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
-    vu = work / "vu"
+    vu = work / args.build.replace("build", "vu", 1)
     vu.mkdir(exist_ok=True)
     env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(vu), PS2_VU_CXX=shutil.which("clang++"), PS2_VU_LIVE_DRAIN="1",
                PS2_VU_LIVE_JOBS="2", PS2_NO_LOG_COPY="1", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")

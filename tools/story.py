@@ -36,7 +36,7 @@ class Run:
                         PS2_DRIVE_LOG=self.log,
                         PS2_DRIVE_TRACE=self.trace, PS2_DRIVE_SCREENS=here / f"{name}.screens", PS2_DUMP=self.ram,
                         PS2_VU_RECORD=here / "new-programs")
-        command = ["python3", "-B", ROOT / "tools/probe.py", args.disc, f"story-{name}", "--work", args.work, "--gs", "cpu", "--runner",
+        command = ["python3", "-B", ROOT / "tools/probe.py", args.disc, f"story-{name}", "--work", args.work, "--build", args.build, "--gs", "cpu", "--runner",
                    "ps2run-drive", "--resume", state, "--card", args.card, "--frames", last + 1, "--every", "300", "--save", save]
         for key, value in settings.items():
             command += ["--env", f"{key}={value}"]
@@ -134,6 +134,7 @@ def main():
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("stage", help="a stage, or stage.leg")
     parser.add_argument("card", type=lambda p: Path(p).resolve())
+    parser.add_argument("--build", default="build-avx2", help="folder of the runner under WORK")
     parser.add_argument("--until", type=int, default=31)
     parser.add_argument("--limit", type=int, default=26000, help="frames for a whole race with its menus")
     parser.add_argument("--section", type=int, default=900, help="frames kept per section")

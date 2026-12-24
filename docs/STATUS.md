@@ -27,6 +27,24 @@ The hash has not been compared with an independent disc database.
 * 289 entries are seeded: 281 from the pointer scan and the 8 functions in the debug data that neither pass had found.
 * 146 seeds are rejected and 5 unsupported-instruction stops remain. None was reached.
 
+### Build of 24 December: 30 more shared fixes
+
+The runtime now carries the fixes that the sibling projects share, 100 patches in all ([order.txt](../patches/order.txt)), and builds for AVX2, SSE4.1 or SSE2 (`build.py --cpu`, by default the best this computer has). The results below this section come from the earlier build unless they say otherwise. The AVX2 runner, SHA-256 `7cebbe77294efc5f04103acbb67086cfc0d747b46cfd624f7873d49999036b43`, was compared with it:
+
+| Check | Result |
+| --- | --- |
+| Software, 1,200 frames each of Akagi in rain and Myogi race 4 from saved states | memory, guest cycles and pictures identical |
+| Software, boot to menu | 28 of 28 pictures match the reference |
+| Cold start to the result of story stage 1, 12,480 frames | same guest cycles, no missing code |
+| Vulkan, the same two scenes, 30 pictures each | cycles and 25 s of sound identical; 47 of 60 pictures identical, the others within 4 pixels over 8 levels |
+| Vulkan against software, rain | at most 1 of 255 levels in the 4 pictures compared; before, single dots were off by up to 34 |
+
+The dots were ends of lines, which `gpu-line-rounding` now places like the software renderer. No picture showed a change from the other fixes: they concern cases this game has not been seen to reach.
+
+Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which are not fitted to this stack yet; `achievements` and its bracket fix, which wait for one decision for all projects; and the two multitap patches, since nothing here is known to use one. `pad-pedal-range` is in, but this game's pedal range has not been measured, so it changes nothing yet.
+
+**No VU0 programs.** The translated code never calls one, and none ran in the two scenes above.
+
 ### Results
 
 * **Race.** [first-race-win.inputs](../tests/first-race-win.inputs) goes from a clean boot through menus, story and briefing, drives the tofu delivery on Akina to its goal and opens the result: CLEAR, 1'58"750, water 61%, rank C. No missing code in 12,480 frames.
@@ -69,7 +87,7 @@ The hash has not been compared with an independent disc database.
 | Race 3, all vector programs interpreted, 100 frames | 68 | 69 |
 | Race 4, all vector programs interpreted, 100 frames | 87 | 87 |
 
-* The average is fast enough for 60 frames a second on such a core, with a fifth to spare. It says nothing about stutter: slowest frames, 2× and a race in daylight or rain are still to be measured.
+* The average is fast enough for 60 frames a second on such a core, with a fifth to spare. It says nothing about stutter: slowest frames, 2× and a race in daylight or rain are still to be measured. [measure_races.py](../tools/measure_races.py) now does that, for several builds; it has only been tried on a busy machine.
 * More cores do not help. One thread sets the pace.
 * Interpreted vector programs make the game five to six times slower, about 12 to 15 frames a second. All 48 have to be prepared before play.
 
