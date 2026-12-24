@@ -6,6 +6,8 @@
 //   PS2_DRIVE_PACE=NUMBER  scales the speeds of the line (1)
 //   PS2_DRIVE_LOG=FILE     receives the buttons as an input route, and the state every 20 frames as comments
 //   PS2_DRIVE_TRACE=FILE   receives the state in every frame
+//   PS2_DRIVE_STORY=1      also steps through the menus: scenes, briefing, result, "next stage". When the next race is ready the run
+//                          saves its state, prints the number of the new stage and ends. --frames and --save only set the limits.
 //
 // How this game steers with the d-pad: the steering value moves 5% of the way to its target every frame, the car's body
 // turns in proportion to it and slower the faster it goes, and the path follows the body some 15 frames later. So each frame the
@@ -41,7 +43,72 @@ float drive_cost(const std::vector<DrivePoint> &line, int at, DriveCar c, int fi
     return cost;
 }
 
+bool drive_screen(std::uint32_t function) {
+    for (std::uint32_t a = 0x32BC80u; a < 0x32BC80u + 64u * 64u; a += 64u)
+        if ((ld32(a + 8u) >> 16) != 0 && ld32(a + 20u) == function) return true;
+    return false;
+}
+
+struct DriveMenu { bool open = false, right = false, cross = false, start = false; };
+
+// Which button the current screen of the story mode needs in this frame. Screens are told apart by the process that runs them.
+DriveMenu drive_menu() {
+    constexpr std::uint32_t kChoice = 0x1CB730u, kResult = 0x18CD30u, kScene = 0x1D6220u, kBriefing = 0x200D50u, kRace = 0x167800u,
+                            kDemo = 0x167280u, kStoryList = 0x200A60u;
+    static std::uint32_t shown = 0;
+    static std::uint64_t since = 0;
+    static bool raced = false;
+    const bool race = drive_screen(kRace);
+    std::uint32_t now = 0;
+    for (const std::uint32_t f : {kChoice, kResult, kScene, kBriefing, kStoryList})
+        if (!now && drive_screen(f)) now = f;
+    if (race) raced = true;
+    if (raced && !race && drive_screen(kDemo)) {
+        std::fprintf(stderr, "[drive] frame %llu: stage %u is ready\n", static_cast<unsigned long long>(g_frames), ld32(0x2D7CE4u) + 1u);
+        g_options.save_state_frame = g_frames + 4u;
+        g_options.max_frames = g_frames + 10u;
+        raced = false;
+    }
+    if (raced && now == kStoryList) {
+        std::fprintf(stderr, "[drive] frame %llu: back at the stage list, not won\n", static_cast<unsigned long long>(g_frames));
+        g_options.max_frames = g_frames + 4u;
+        raced = false;
+    }
+    if (now != shown) shown = now, since = g_frames;
+    const std::uint64_t n = g_frames - since;
+    const auto tap = [&](std::uint64_t first, std::uint64_t every) { return n >= first && (n - first) % every < 4u; };
+    DriveMenu m;
+    m.open = now != 0;
+    if (now == kChoice) {  // after a race: replay, save replay, next. After the result: retry, next, stage list, quit.
+        m.right = tap(60, 400) || (race && tap(100, 400));
+        m.cross = tap(170, 400);
+    } else if (now == kResult || now == kScene) {
+        m.start = tap(150, 120);
+    } else if (now != 0 && now != kStoryList) {
+        m.cross = tap(150, 120);
+    }
+    return m;
+}
+
+// PS2_DRIVE_SCREENS=FILE: one line whenever the set of running game processes changes: frame, then the address of each one's function.
+void log_screens() {
+    static std::FILE *file = std::getenv("PS2_DRIVE_SCREENS") ? std::fopen(std::getenv("PS2_DRIVE_SCREENS"), "w") : nullptr;
+    if (!file) return;
+    static std::vector<std::uint32_t> last;
+    std::vector<std::uint32_t> now;
+    for (std::uint32_t a = 0x32BC80u; a < 0x32BC80u + 64u * 64u; a += 64u)
+        if (ld32(a + 8u) >> 16) now.push_back(ld32(a + 20u));
+    std::sort(now.begin(), now.end());
+    if (now == last) return;
+    std::fprintf(file, "%llu", static_cast<unsigned long long>(g_frames));
+    for (const std::uint32_t f : now) std::fprintf(file, " %x", f);
+    std::fputc('\n', file);
+    std::fflush(file);
+    last = now;
+}
+
 void test_drive() {
+    log_screens();
     static const char *from_text = std::getenv("PS2_DRIVE_FROM");
     if (!from_text) return;
     static const std::uint64_t from = std::strtoull(from_text, nullptr, 10);
@@ -66,15 +133,19 @@ void test_drive() {
     const auto f32 = [](std::uint32_t a) { const std::uint32_t w = ld32(a); float f; std::memcpy(&f, &w, 4); return f; };
     const auto s16 = [](std::uint32_t a) { return static_cast<int>(static_cast<std::int16_t>(ld32(a & ~3u) >> ((a & 2u) * 8u))); };
     const auto valid = [](std::uint32_t a) { return a >= 0x100000u && a < 0x2000000u && (a & 3u) == 0; };
-    constexpr const char *names[4] = {"left", "right", "cross", "square"};
-    constexpr std::uint16_t masks[4] = {0x0080, 0x0020, 0x4000, 0x8000};
-    static bool held[4];
-    static std::uint64_t since[4];
+    constexpr const char *names[5] = {"left", "right", "cross", "square", "start"};
+    constexpr std::uint16_t masks[5] = {0x0080, 0x0020, 0x4000, 0x8000, 0x0008};
+    static bool held[5];
+    static std::uint64_t since[5];
     static float last_x = 0, last_z = 0;
     static int at = -1;
-    bool want[4] = {};
+    bool want[5] = {};
+    static const bool story = std::getenv("PS2_DRIVE_STORY") != nullptr;
+    const DriveMenu menu = story ? drive_menu() : DriveMenu();
     const std::uint32_t car = ld32(0x2D7EC0u), rival = ld32(0x2D7EBCu), course = ld32(0x2D7ECCu);
-    if (g_frames < until && valid(car) && valid(course)) {
+    if (menu.open) {
+        want[1] = menu.right, want[2] = menu.cross, want[4] = menu.start;
+    } else if (g_frames < until && valid(car) && valid(course) && (!story || drive_screen(0x167800u))) {
         DriveCar c{f32(car + 0x16D0u), f32(car + 0x16D8u), std::atan2(f32(car + 0x1770u), f32(car + 0x1778u)), 0, f32(car + 0x25Cu), 0};
         const float dx = c.x - last_x, dz = c.z - last_z;
         last_x = c.x;
@@ -106,15 +177,16 @@ void test_drive() {
             const unsigned long long frame = g_frames;
             const unsigned bump = ld32(car + 0x17A4u), time_up = ld32(0x2D7ED0u) & 255u, goal = ld32(0x2D7ED4u) & 255u;
             if (trace)
-                std::fprintf(trace, "%llu %d %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.4f %d %d %u %.2f %d\n", frame, div, c.x, c.z, c.speed, c.path, c.body,
-                             c.steer, f32(car + 0x268u), limit, best, want[2] ? 1 : want[3] ? -1 : 0, bump, off, ahead);
+                std::fprintf(trace, "%llu %d %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.4f %d %d %u %.2f %d %.4f %.1f\n", frame, div, c.x, c.z, c.speed, c.path, c.body,
+                             c.steer, f32(car + 0x268u), limit, best, want[2] ? 1 : want[3] ? -1 : 0, bump, off, ahead,
+                             f32(car + 0x27Cu), f32(car + 0x244u) * 3.6f);
             if (log && g_frames % 20u == 0)
                 std::fprintf(log, "# %llu div %d goal %d check %d at %.1f %.1f speed %.3f limit %.3f off %.1f cost %.0f bump %u rival %d time-up %u goal-in %u\n", frame, div,
                              s16(course + 0x1AAu), s16(car + 0x17AEu), c.x, c.z, c.speed, limit, off, least, bump, ahead, time_up, goal);
         }
     }
     std::uint16_t mask = 0;
-    for (int b = 0; b < 4; ++b) {
+    for (int b = 0; b < 5; ++b) {
         if (want[b]) mask |= masks[b];
         if (want[b] == held[b]) continue;
         if (want[b]) since[b] = g_frames;

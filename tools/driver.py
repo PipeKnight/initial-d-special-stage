@@ -14,8 +14,9 @@ begin, call, draw = "void apply_presses() {", "    apply_presses();\n", "       
 CHANGES = {
     "system.cpp": ("#include <cmath>\n#include <cstring>\n#include <vector>\n",
                    {begin: (ROOT / "tools/driver.inc").read_text() + "\n" + begin, call: call + "    test_drive();\n"}),
-    "gs/gs.cpp": ("#include <cstdlib>\n",
-                  {draw: '        static const bool blind = std::getenv("PS2_DRIVE_BLIND") != nullptr;\n'
+    "gs/gs.cpp": ("#include <algorithm>\n#include <cstdlib>\n",
+                  {draw: '        static const unsigned long long every = std::getenv("PS2_DRIVE_BLIND") ? std::max(1ull, std::strtoull(std::getenv("PS2_DRIVE_BLIND"), nullptr, 10)) : 0;\n'
+                         '        const bool blind = every && (every == 1 || (ps2::frame_count() + 3) % every >= 5);  // n > 1: draw around each n-th frame\n'
                          "        if (!blind && (!trace::any() || trace::draw(s, needed))) {"}),
 }
 commands = subprocess.run(["ninja", "-t", "commands", "ps2run"], cwd=build, check=True, capture_output=True, text=True).stdout.splitlines()

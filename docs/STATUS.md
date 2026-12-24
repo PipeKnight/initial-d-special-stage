@@ -65,6 +65,7 @@ The hash has not been compared with an independent disc database.
 * The usable road is only about 3 m either side of the centre, so the line keeps 5.2 to 5.6 m from the stored edges.
 * `PS2_DRIVE_BLIND=1` skips drawing. A drive can then run in software, several at a time. Checked against a fully drawn run of the same buttons, 1,200 frames each of Akagi in rain and Myogi race 4: memory at the end, guest cycles and the list of vector programs (41 and 43) are identical.
 * Before the start signal the game drives by itself and ignores the pad.
+* `PS2_DRIVE_STORY=1` also steps through scenes, briefing, result and the choice of the next stage. It tells screens apart by the game's own process list, saves a state at the next race start and ends the run. [story.py](../tools/story.py) uses it to play one stage after another, with three lines at a time per stage. It draws only around captures.
 * A button still held on the last frame used to be missing from the log, and such a replay coasted to a stop. The driver now lets go of everything on its last frame.
 
 ### Vector programs
