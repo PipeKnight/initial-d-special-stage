@@ -121,6 +121,20 @@ Each section was run with an empty set, recording every program it asked for. A 
 2. Listen to a race recording and to the film.
 3. Story stage 17, then on to the end; replay the chain from power-on and save.
 
+## Planned options: English text and widescreen
+
+Both will be off by default and tested separately, after the original game is proven. Nothing of this is built in yet.
+
+[MoneyMike's initial-d-ios](https://github.com/MoneyMike/initial-d-ios) (MIT, read at `be7968b8`, 18 December 2026) holds an English translation in `ios/translate/`: dialogue, part names, the save screens and drawn textures, with scripts that build a patch from the player's own disc. Checked here on 24 December 2026:
+
+* The translation tables hold English only, each line filed under a fingerprint of the Japanese. No file of the repository looks like game data.
+* **The dialogue fits this disc completely.** All 3,581 message boxes in its 63 scene files have a translation; 3,028 of the table's 3,032 entries are used.
+* The program addresses do not carry over. The scripts and the 16:9 patch are made for the program with PCSX2 CRC `A62EBC2C`; this disc has `B9FA5764`. The speaker and car name tables, the part names and the widescreen patch need their places in version 1.01. The debug data should help to find them.
+* The scripts draw with two macOS fonts, so a free font has to replace them.
+* The runner needs a way to read changed disc sectors from a patch file. The project has one in `runtime/src/disc.cpp` (`PS2_DISC_PATCH`).
+
+Order: dialogue, then names and save screens, then textures; widescreen on its own.
+
 ## Earlier the same day · Russian translation
 
 Provisional work from before the original arrived. The original above is the reference.
