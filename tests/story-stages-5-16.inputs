@@ -1,5 +1,5 @@
 # Story stages 5 to 16 from a cold start with the card saved after stage 4. Frames count from power-on.
-# Found with tools/story.py in a chain of saved states; not yet replayed in one piece.
+# Found with tools/story.py in a chain of saved states, then replayed from power-on in one piece (180,460 frames).
 930:cross:6
 1500:start:6
 1650:start:6
