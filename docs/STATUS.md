@@ -39,6 +39,8 @@ The runtime now carries the fixes that the sibling projects share, 100 patches i
 | Vulkan, the same two scenes, 30 pictures each | cycles and 25 s of sound identical; 47 of 60 pictures identical, the others within 4 pixels over 8 levels |
 | Vulkan against software, rain | at most 1 of 255 levels in the 4 pictures compared; before, single dots were off by up to 34 |
 
+The SSE4.1 and SSE2 runners were built from the same translation. On Vulkan, 1,200 frames of Akagi in rain give the same memory, guest cycles and 12 pictures as AVX2.
+
 The dots were ends of lines, which `gpu-line-rounding` now places like the software renderer. No picture showed a change from the other fixes: they concern cases this game has not been seen to reach.
 
 Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which are not fitted to this stack yet; `achievements` and its bracket fix, which wait for one decision for all projects; and the two multitap patches, since nothing here is known to use one. `pad-pedal-range` is in, but this game's pedal range has not been measured, so it changes nothing yet.
