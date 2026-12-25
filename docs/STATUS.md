@@ -55,6 +55,7 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 * **Story stage 4**, the second half of the Akina downhill, first to the goal against Keisuke: CLEAR, 1'38"818, 20.8 m ahead, rank C ([story-stage-4.inputs](../tests/story-stage-4.inputs)). Replayed from a cold start on the software renderer; pictures from just before the goal on. The game then saved.
 * **Story stages 5 to 16**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states ([story-stages-5-16.inputs](../tests/story-stages-5-16.inputs)). Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), Myogi in full in rain (11), and Shomaru there, back and there again against Wataru (16). No missing code. On 24 December the chain was replayed on the AVX2 build from power-on in one piece, with the recorded buttons alone: 180,460 frames, stages 5 to 16 won, no missing code, no new vector program. That run drew only around its captures.
 * **Story stage 17**, Irohazaka against Kyoichi, where being passed once ends the race: won on 25 December, about 46 m ahead at the goal, and the game went on to stage 18. The search found it in sections of 450 frames from the state after stage 16 ([story-stage-17.inputs](../tests/story-stage-17.inputs)). No missing code, no new vector program. The car touched walls on the way. These buttons were not yet replayed in one piece from power-on.
+* **Story stage 18**, the same mountain again: won on 25 December. Three whole races with one line each were lost, the search in sections won without going back once ([story-stage-18.inputs](../tests/story-stage-18.inputs)). No missing code, no new vector program. Not yet replayed in one piece either.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
 * **Other arcade courses**, one race each with the AE86, each replayed from a cold start with pictures from just before the goal on:
 
@@ -163,7 +164,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 ## Next
 
 1. Listen to a race recording and to the film.
-2. Story stage 18, then on to the end; replay the chain from power-on and save.
+2. Story stage 19, then on to the end; replay the chain from power-on and save.
 3. The packages on a real Windows PC and a real Mac.
 4. English text and widescreen as options, see below.
 
