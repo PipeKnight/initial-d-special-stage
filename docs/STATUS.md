@@ -56,6 +56,7 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 * **Story stages 5 to 16**, played one after another by [story.py](../tools/story.py) from the save after stage 4, in one unbroken chain of saved states ([story-stages-5-16.inputs](../tests/story-stages-5-16.inputs)). Among them: make Iketani faint by sliding (5), Ryosuke (9, won by 312 m), the first locked course, Usui in full (10), Myogi in full in rain (11), and Shomaru there, back and there again against Wataru (16). No missing code. On 24 December the chain was replayed on the AVX2 build from power-on in one piece, with the recorded buttons alone: 180,460 frames, stages 5 to 16 won, no missing code, no new vector program. That run drew only around its captures.
 * **Story stage 17**, Irohazaka against Kyoichi, where being passed once ends the race: won on 25 December, about 46 m ahead at the goal, and the game went on to stage 18. The search found it in sections of 450 frames from the state after stage 16 ([story-stage-17.inputs](../tests/story-stage-17.inputs)). No missing code, no new vector program. The car touched walls on the way. These buttons were not yet replayed in one piece from power-on.
 * **Story stage 18**, the same mountain again: won on 25 December. Three whole races with one line each were lost, the search in sections won without going back once ([story-stage-18.inputs](../tests/story-stage-18.inputs)). No missing code, no new vector program. Not yet replayed in one piece either.
+* **The story was driven up to stage 18, and testing it stops there.** Playing it to the end is not part of acceptance, and stages 5 to 18 needed no code or vector program beyond the 48 prepared. Stage 19, a run against the clock, was cleared too: the game showed CLEAR and went on to the next scene. My test stopped in that scene, so the start of stage 20 was not seen. All later stages are untested.
 * **Arcade mode, Myogi races 3 and 4**, both at night, can be chosen without winning races 1 and 2. Three laps each with the AE86: race 3 won, about 120 m ahead ([myogi-race-3.inputs](../tests/myogi-race-3.inputs)); race 4 finished in time but lost, about 80 m behind ([myogi-race-4.inputs](../tests/myogi-race-4.inputs)). Both replay from a cold start; the last seconds were captured after a run that skipped drawing. A run with pictures all the way was stopped by its time limit around the finish of each race, with the same lap times.
 * **Other arcade courses**, one race each with the AE86, each replayed from a cold start with pictures from just before the goal on:
 
@@ -164,13 +165,13 @@ Each section was run with an empty set, recording every program it asked for. A 
 ## Next
 
 1. Listen to a race recording and to the film.
-2. Story stage 19, then on to the end; replay the chain from power-on and save.
+2. Speed at 1× to 4× on two, four and eight weak cores, on an otherwise idle computer.
 3. The packages on a real Windows PC and a real Mac.
 4. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen
 
-Both will be off by default and tested separately. They come after story stage 17 and the player setup. Nothing of this is built in yet. MoneyMike will be credited in the README when it is.
+Both will be off by default and tested separately. Nothing of this is built in yet, and no date is set. MoneyMike will be credited in the README when it is.
 
 [MoneyMike's initial-d-ios](https://github.com/MoneyMike/initial-d-ios) (MIT, read at `be7968b8`, 18 December 2026) holds an English translation in `ios/translate/`: dialogue, part names, the save screens and drawn textures, with scripts that build a patch from the player's own disc. Checked here on 24 December 2026:
 
