@@ -99,6 +99,29 @@ The player's setup, the packages and their checks follow the pattern of my other
 
 ### Speed
 
+**25 December 2026, 15:04, version 0.1.0 as its AppImage builds it, on an idle computer.** Arcade race on Akagi in rain, the heaviest of the scenes timed on 24 December, the same 600 frames in every run, without the speed limit. Linux, efficiency cores at 3.5 GHz as a stand-in for a weak processor, Vulkan on an RTX 4000 SFF Ada, drawn straight into a tiny window. One run each, all valid. The game needs 60 pictures a second, 16.7 ms each.
+
+| Scale | Cores | Average fps | Slowest 5% | Slowest 1% | Worst frame, ms | Frames over 16.7 ms | Card, ms a picture |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4× | 2 | 91 | 62 | 56 | 19.0 | 10 of 600 | 7.0 |
+| | 4 | 114 | 100 | 93 | 14.0 | 0 | 7.0 |
+| | 8 | 115 | 101 | 94 | 14.0 | 0 | 7.0 |
+| 3× | 2 | 107 | 68 | 62 | 16.5 | 0 | 6.0 |
+| | 4 | 142 | 119 | 112 | 11.6 | 0 | 6.0 |
+| | 8 | 145 | 123 | 115 | 11.3 | 0 | 6.0 |
+| 2× | 2 | 118 | 73 | 65 | 16.6 | 0 | 4.3 |
+| | 4 | 186 | 158 | 148 | 8.7 | 0 | 4.3 |
+| | 8 | 190 | 161 | 151 | 8.6 | 0 | 4.3 |
+| 1× | 2 | 126 | 72 | 61 | 16.9 | 1 of 600 | 3.9 at a lower clock |
+| | 4 | 194 | 172 | 161 | 7.5 | 0 | 3.2 |
+| | 8 | 198 | 177 | 171 | 6.4 | 0 | 3.2 |
+
+* Four such cores keep 60 a second at every scale, and more than four gain next to nothing. On two cores the slowest frames come close to the limit at every scale.
+* The last column adds up the renderer's own timers for about five pictures right after the timed ones, at 2.1 to 2.3 GHz (1.7 GHz at 1× on two cores). It is what matters for a weaker graphics card: by plain arithmetic, one at half this speed would need about 14 ms at 4× and 9 ms at 2×. No such card was tested.
+* Not included: scaling the picture to a full-size window. Only this one scene was timed here. Windows and macOS were not measured.
+
+The older run below compares the instruction sets.
+
 24 December 2026, 19:22 to 19:28, build of `96977be`, Linux, only on efficiency cores at 3.5 GHz as a stand-in for a weak computer. Vulkan on an RTX 4000 SFF Ada that nothing else used, unpaced, no real screen. This project's other work was paused, but another program kept the performance cores of the same processor busy. 900 frames per run with [measure_races.py](../tools/measure_races.py), one run each, every vector program prepared. Range over three scenes: Myogi 3 and 4 (night) and Akagi 2 (day, rain). 60 frames a second need 16.7 ms.
 
 | Cores, scale | Build | Average fps | 1% low fps | Worst frame, ms | Frames over 16.7 ms, per scene |
@@ -113,8 +136,8 @@ The player's setup, the packages and their checks follow the pattern of my other
 | | SSE4.1 | 91 to 97 | 10 to 60 | 733, else 20.3 | 4, 4, 15 |
 | | SSE2 | 86 to 95 | 52 to 59 | 21.1 | 6, 15, 21 |
 
-* On eight such cores no frame misses 60 a second, not even at 2×. On two cores a few in a hundred at most do, and the rain race is the hardest. 2× on two cores was not measured.
-* **The 2× figures above are too low.** These runs had no window, so every finished picture was copied back from the graphics card, which players do not have. A check on 25 December, on a busy computer, drew straight into a small window instead: at 3× that gave 112 and 90 pictures a second against 70 and 62 copied back, while at 1× the two differed little. The measuring tool now has `--window` for this.
+* On eight such cores no frame misses 60 a second, not even at 2×. On two cores a few in a hundred at most do, and the rain race is the hardest.
+* **The 2× figures of 24 December are too low.** Those runs had no window, so every finished picture was copied back from the graphics card, which players do not have. The table of 25 December replaces them.
 * **Irohazaka and Happogahara** were only compared with Akagi in rain, on a busy computer, twice 300 frames each at 4x and 1x in turn: Irohazaka took between 21% less and 11% more time a frame than Akagi.
 * **One start on Irohazaka crept**, in a window at 4x on Linux with Vulkan: normal at first, then evenly 4 to 5 seconds a picture until the end, 445 frames in four minutes. The next start of the same scene reached 2,416. I first blamed the other work on the computer. My Racing Battle port has since found the likely cause: the NVIDIA driver can lose the fast way into the card's memory, and every upload then crawls until the game is restarted. That one run kept no log that could prove it. [host-uploads.patch](../patches/host-uploads.patch) notices such an upload and changes over to ordinary memory. It passed its tests in the Racing Battle port. Here I played 700 frames of this scene at 4x with the runner before the patch, with the new one, and with the new one forced to change over after 200 uploads: 14 of 14 pictures, the cycles and the whole memory at the end are the same in all three. The fault itself did not occur in these runs.
 * **One frame took 733 ms**: SSE4.1, Myogi 3, 1×, two cores, frame 8161. It is unexplained. Another project saw a single frame like it on the same computer that never came back in ten repeats, so the computer is being looked at first.
@@ -166,9 +189,8 @@ Each section was run with an empty set, recording every program it asked for. A 
 ## Next
 
 1. Listen to a race recording and to the film.
-2. Speed at 1× to 4× on two, four and eight weak cores, on an otherwise idle computer.
-3. The packages on a real Windows PC and a real Mac.
-4. English text and widescreen as options, see below.
+2. The packages on a real Windows PC and a real Mac.
+3. English text and widescreen as options, see below.
 
 ## Planned options: English text and widescreen
 
