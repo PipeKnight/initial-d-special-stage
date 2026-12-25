@@ -47,6 +47,13 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 
 **No VU0 programs.** The translated code never calls one, and none ran in the two scenes above.
 
+### Build of 25 December for 0.1.1: fixes from the sibling projects
+
+* **A computer without a usable sound driver.** 0.1.0 stops at once ("Audio target ... not available"). With [sound-driver.patch](../patches/sound-driver.patch) the game says so in the log and runs without sound: 400 frames to the end with a driver name that does not exist. [silent-clock.patch](../patches/silent-clock.patch) keeps the right speed in that case. Both come from the Battle Gear 3 port and have their own tests, now part of the package check.
+* **Full screen on Linux without a window manager** showed only a part of the picture. [fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia port takes a borderless window there. Its test passes on a virtual screen with and without a window manager. Not tried on a real screen.
+* **The packages** choose the runtime's source files by one rule, which the packer and the checks share (from the Enthusia port). A source that includes a file left behind now stops the packing.
+* **Nothing else changed.** Against the runner of 0.1.0, arcade races on Akagi, Irohazaka and Myogi, 700 frames each at 1× and 2× on the graphics card: all 28 pictures of each of the six runs, the cycles and the whole memory at the end are the same.
+
 ### Results
 
 * **Race.** [first-race-win.inputs](../tests/first-race-win.inputs) goes from a clean boot through menus, story and briefing, drives the tofu delivery on Akina to its goal and opens the result: CLEAR, 1'58"750, water 61%, rank C. No missing code in 12,480 frames.

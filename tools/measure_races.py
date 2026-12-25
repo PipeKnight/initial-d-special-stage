@@ -16,6 +16,7 @@ irohazaka-1 (day, dry). They are local, like the card. Without --race it times t
 With --card-time two figures for the graphics card follow (NVIDIA only): its load during the timed frames, turned into milliseconds a
 picture, and the renderer's own timers, summed over every command of five more pictures after the timed ones. The renderer waits for
 each command there, so these five are left out of the frame times. The clock of the card belongs to both.
+"CPU ms" is the processor time all threads together use for a frame. It suffers less from other work on the computer than the rates.
 Nothing here is evidence unless the cores and the graphics card are otherwise idle; the load average is printed for that reason.
 """
 import argparse
@@ -76,6 +77,7 @@ def run(args, race, build, scale, cores):
         if args.window:
             del env["PS2_NO_SDL_PICTURE"]
             env.update(SDL_VIDEODRIVER="x11", DISPLAY=args.display, PS2_WINDOW_SIZE="320x240")
+        env.update(e.split("=", 1) for e in args.env or [])
         if args.card_time:
             env["PS2_GPU_PROFILE"] = f"{timed + 2},{timed + 7},{folder / 'card.txt'}"
         if args.prepare:
@@ -139,6 +141,7 @@ def main():
     parser.add_argument("--scales", default="1,2", help="the scales after the first are timed on the first set of cores only")
     parser.add_argument("--run", action="append", metavar="SCALE:CORES", help="exactly these runs in this order, instead of --scales and --cores")
     parser.add_argument("--card-time", action="store_true", help="also print the graphics card's time a picture (needs nvidia-smi)")
+    parser.add_argument("--env", action="append", metavar="NAME=VALUE", help="a setting of the runtime for every run, to compare two ways")
     parser.add_argument("--window", action="store_true", help="draw straight into a tiny window on a virtual screen, as for players")
     parser.add_argument("--race", action="append", choices=RACES)
     parser.add_argument("--frames", type=int, default=900)
@@ -173,7 +176,7 @@ def main():
                 print(f"{build}, {race}: prepared", flush=True)
         return
     print(f"{args.frames} frames from frame {FIRST} on, Vulkan, {'window 64x48, direct' if args.window else 'no window, picture copied back'}, load average {os.getloadavg()[0]:.1f}", flush=True)
-    print(f"{'build':12} {'race':13} scale cores   mean ms  fps  5% fps  1% fps  worst ms (frame)  over 16.7 ms", flush=True)
+    print(f"{'build':12} {'race':13} scale cores   mean ms  fps  5% fps  1% fps  worst ms (frame)  over 16.7 ms  CPU ms", flush=True)
     for turn in range(args.repeat):
         for scale, core in plan:
             for race in races:
@@ -183,7 +186,7 @@ def main():
                     slowest = lambda part: 1000 / (sum(m for m, _ in ms[-max(1, len(ms) // part):]) / max(1, len(ms) // part))
                     mean = sum(m for m, _ in ms) / len(ms)
                     print(f"{build:12} {race:13} {scale + 'x':5} {core:7} {mean:7.2f} {1000 / mean:5.0f} {slowest(20):7.0f} {slowest(100):7.0f}"
-                          f"  {ms[-1][0]:8.1f} ({ms[-1][1]}) {sum(m > 16.7 for m, _ in ms):9}{card}", flush=True)
+                          f"  {ms[-1][0]:8.1f} ({ms[-1][1]}) {sum(m > 16.7 for m, _ in ms):9} {sum(float(r[2]) for r in rows) / len(rows):13.2f}{card}", flush=True)
     print(f"{time.monotonic() - began:.0f} s in all, load average {os.getloadavg()[0]:.1f}")
 
 
