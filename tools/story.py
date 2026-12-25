@@ -53,6 +53,8 @@ class Run:
         self.lost = "not won" in text
         rows = [l.split() for l in self.trace.read_text().splitlines()] if self.trace.is_file() else []
         self.rows = [r for r in rows if len(r) == 17]
+        goal = re.findall(r"^# .* goal (\d+) ", self.log.read_text(), re.M) if self.log.is_file() else []
+        self.goal = int(goal[-1]) if goal else None
         if any("misses: 0" not in l for l in self.said if "misses" in l):
             raise SystemExit(f"{self.name}: missing code, see {self.out}")
         return self
@@ -70,6 +72,12 @@ class Run:
         """Not standing at the end and, where that decides the race, not passed."""
         return float(self.rows[-1][16]) > 25 and (not self.args.ahead or int(self.rows[-1][1]) > int(self.rows[-1][14]))
 
+    def in_goal(self):
+        """Standing behind the goal, as the game stops the car there, and not passed where that decides the race."""
+        if not self.goal or not self.rows or float(self.rows[-1][16]) > 25 or int(self.rows[-1][1]) < self.goal:
+            return False
+        return not self.args.ahead or int(self.rows[-1][1]) > int(self.rows[-1][14])
+
     def score(self):
         """How far the car got: metres along the course, a second of its speed, and less when it is off the line. An ended race beats all
         unless it is known to be lost."""
@@ -77,6 +85,8 @@ class Run:
             return 1e9 - self.ready[0]
         if self.lost:
             return -1e9
+        if self.in_goal():
+            return 2e8 - next(int(r[0]) for r in self.rows if int(r[1]) >= self.goal)
         if not self.rows or int(self.rows[-1][0]) < self.last - 10:
             return 1e8 - (int(self.rows[-1][0]) if self.rows else self.first)
         laps, before = 0, None
