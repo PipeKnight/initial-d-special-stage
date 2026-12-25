@@ -5,8 +5,11 @@
     measure_races.py DISC --cores 12-19 --cores 12-13                # on an idle machine
 
 Each run resumes a state saved just before the start signal, replays the recorded buttons and lets the runtime write the wall time of
-every frame (PS2_FRAME_LOG), unpaced, through the window code but without a screen. SDL's own software drawing of the finished picture
-is left out, because players get it from the graphics card. A run that had to interpret or compile a vector program stops the script.
+every frame (PS2_FRAME_LOG), unpaced, through the window code. Without --window there is no screen, and every finished picture is copied
+back from the graphics card, which players do not have: that lowers the rates from 2x on. With --window the card draws straight into a
+window, as for players. It is shrunk to 64x48 on a virtual screen (needs Xvfb and xdotool), because Xvfb copies slowly what a real screen
+does not copy at all; the final scaling to a full-size window is therefore not in the figures. A run that had to interpret or compile a
+vector program stops the script.
 WORK/states holds a state of frame 7200 for each race: myogi-3, myogi-4 and happogahara-1 (night, dry), akagi-2 (day, rain) and
 irohazaka-1 (day, dry). They are local, like the card. Without --race it times the first three.
 "5%" and "1%" are the average rates of the slowest twentieth and hundredth of the frames. 60 frames a second need 16.7 ms.
@@ -16,10 +19,13 @@ each command there, so these five are left out of the frame times. The clock of 
 Nothing here is evidence unless the cores and the graphics card are otherwise idle; the load average is printed for that reason.
 """
 import argparse
+import atexit
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -28,6 +34,22 @@ ROOT = Path(__file__).resolve().parents[1]
 RACES = {"myogi-3": "myogi-race-3.inputs", "myogi-4": "myogi-race-4.inputs", "akagi-2": "arcade-akagi-2.inputs",
          "irohazaka-1": "arcade-irohazaka-1.inputs", "happogahara-1": "arcade-happogahara-1.inputs"}
 FIRST = 7500  # the car drives, and nothing of the loading of the state is left
+
+
+def shrink(process, env):
+    """The program takes no window below 320x240, so it is made smaller from outside."""
+    call = lambda *words: subprocess.run(["xdotool", *words], env=env, capture_output=True, text=True).stdout
+    for _ in range(100):
+        window = call("search", "--onlyvisible", "--name", ".").split()
+        if process.poll() is not None:
+            break
+        if window:
+            call("windowsize", window[-1], "64", "48")
+            time.sleep(0.1)
+            if "64x48" in call("getwindowgeometry", window[-1]):
+                return True
+        time.sleep(0.05)
+    return False
 
 
 def run(args, race, build, scale, cores):
@@ -51,6 +73,9 @@ def run(args, race, build, scale, cores):
         env.update(PS2_EE_LIVE="0", PS2_VU_LIVE=str(vu), PS2_VU_CXX=shutil.which("clang++"), PS2_NO_LOG_COPY="1", PS2_NO_SDL_PICTURE="1",
                    PS2_NO_LIMIT="1", PS2_AUTO_SCALE="0", PS2_SCALE=scale, PS2_FRAME_LOG=str(folder / "frames.txt"), PS2_GPU_BACKEND="vulkan",
                    SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
+        if args.window:
+            del env["PS2_NO_SDL_PICTURE"]
+            env.update(SDL_VIDEODRIVER="x11", DISPLAY=args.display, PS2_WINDOW_SIZE="320x240")
         if args.card_time:
             env["PS2_GPU_PROFILE"] = f"{timed + 2},{timed + 7},{folder / 'card.txt'}"
         if args.prepare:
@@ -63,16 +88,22 @@ def run(args, race, build, scale, cores):
         if args.card_time:
             watch = subprocess.Popen(["nvidia-smi", "--query-gpu=utilization.gpu,clocks.gr", "--format=csv,noheader,nounits", "-lms", "250"],
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        game, small = None, True
         try:
-            done = subprocess.run([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=subprocess.PIPE,
-                                  stderr=subprocess.STDOUT, timeout=min(args.limit, left))
+            with (folder / "log.txt").open("wb") as out:
+                game = subprocess.Popen([*prefix, *map(str, command)], cwd=args.work / "game", env=env, stdout=out, stderr=subprocess.STDOUT)
+            small = not args.window or shrink(game, env)
+            game.wait(min(args.limit, left))
         except subprocess.TimeoutExpired:
             raise SystemExit(f"{race}: a run was stopped by the time limit; the lines above are complete") from None
         finally:
+            if game and game.poll() is None:
+                game.kill()
+                game.wait()
             if watch:
                 watch.terminate()
                 seen = [tuple(map(float, l.split(","))) for l in watch.communicate()[0].splitlines() if re.fullmatch(r"\d+, \d+", l.strip())]
-        text = done.stdout.decode(errors="replace")
+        text = (folder / "log.txt").read_text(errors="replace")
         log = folder / "frames.txt"
         rows = [l.split() for l in log.read_text().splitlines()[1:]] if log.is_file() else []
         missing = (folder / "misses.txt").exists()
@@ -88,7 +119,9 @@ def run(args, race, build, scale, cores):
             card = (f"  card: {busy:.0f}% busy = {busy / 100 * sum(wall) / len(wall):.1f} ms at {clock:.0f} MHz; "
                     f"timers {' '.join(f'{ms:.1f}' for ms in pictures.values()) or 'none'} ms")
     rows = [r for r in rows if FIRST <= int(r[0]) < timed]
-    if done.returncode or "frame limit reached" not in text or missing or "WebGPU unavailable" in text or len(rows) < args.frames - 5:
+    if not small or args.window and "presenting through WebGPU" not in text:
+        raise SystemExit(f"{race}: not drawn straight into a 64x48 window\n{text[-800:]}")
+    if game.returncode or "frame limit reached" not in text or missing or "WebGPU unavailable" in text or len(rows) < args.frames - 5:
         raise SystemExit(f"{race}: incomplete run, {len(rows)} frames logged\n{text[-800:]}")
     compiled = "new vector programs compiled" in text or any(int(r[6]) for r in rows)
     if compiled and not args.prepare:
@@ -106,6 +139,7 @@ def main():
     parser.add_argument("--scales", default="1,2", help="the scales after the first are timed on the first set of cores only")
     parser.add_argument("--run", action="append", metavar="SCALE:CORES", help="exactly these runs in this order, instead of --scales and --cores")
     parser.add_argument("--card-time", action="store_true", help="also print the graphics card's time a picture (needs nvidia-smi)")
+    parser.add_argument("--window", action="store_true", help="draw straight into a tiny window on a virtual screen, as for players")
     parser.add_argument("--race", action="append", choices=RACES)
     parser.add_argument("--frames", type=int, default=900)
     parser.add_argument("--repeat", type=int, default=1)
@@ -119,6 +153,15 @@ def main():
     builds, races, cores = args.build or ["build-avx2", "build-sse2"], args.race or list(RACES)[:3], args.cores or ["all"]
     scales = args.scales.split(",")
     plan = [tuple(r.split(":")) for r in args.run or []] or [(s, c) for n, s in enumerate(scales) for c in (cores if n == 0 else cores[:1])]
+    if args.window:
+        ready, tell = os.pipe()
+        aside = ["taskset", "-c", ",".join(map(str, sorted(os.sched_getaffinity(0))[-2:]))]  # a real screen takes no time of the game's cores
+        screen = subprocess.Popen([*aside, "Xvfb", "-displayfd", str(tell), "-screen", "0", "640x480x24", "-nolisten", "tcp"], pass_fds=[tell],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        atexit.register(lambda: (screen.terminate(), screen.wait()))
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(3))
+        os.close(tell)
+        args.display = ":" + os.read(ready, 16).decode().strip()
     if args.prepare:
         for build in builds:
             for race in races:
@@ -129,7 +172,7 @@ def main():
                     raise SystemExit(f"{race}: vector programs are still being compiled after four runs")
                 print(f"{build}, {race}: prepared", flush=True)
         return
-    print(f"{args.frames} frames from frame {FIRST} on, Vulkan, load average {os.getloadavg()[0]:.1f}", flush=True)
+    print(f"{args.frames} frames from frame {FIRST} on, Vulkan, {'window 64x48, direct' if args.window else 'no window, picture copied back'}, load average {os.getloadavg()[0]:.1f}", flush=True)
     print(f"{'build':12} {'race':13} scale cores   mean ms  fps  5% fps  1% fps  worst ms (frame)  over 16.7 ms", flush=True)
     for turn in range(args.repeat):
         for scale, core in plan:
