@@ -27,14 +27,15 @@ def record(name, lba, size, flags=0):
     return bytes(data)
 
 
-def sectors(serial=b"SLPM_652.68", elf=b"\x7fELF" + bytes(100)):
+def sectors(serial=b"SLPM_652.68", elf=b"\x7fELF" + bytes(100), gap=0):
+    """gap: sectors in front of SYSTEM.CNF. On some discs large files lie there, and the directory gives its size in bytes, not in whole sectors."""
     cnf = b"BOOT2 = cdrom0:\\" + serial + b";1\r\nVER = 1.01\r\nVMODE = NTSC\r\n"
     volume = bytearray(2048)
     volume[:6] = b"\x01CD001"
-    struct.pack_into("<I", volume, 80, 21)
-    volume[156:156 + 34] = record(b"\0", 18, 2048, 2)
-    folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19, len(cnf)) + record(serial + b";1", 20, len(elf))
-    return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), *(d.ljust(2048, b"\0") for d in (folder, cnf, elf))]
+    struct.pack_into("<I", volume, 80, 21 + gap)
+    folder = record(b"\0", 18, 2048, 2) + record(b"\1", 18, 2048, 2) + record(b"SYSTEM.CNF;1", 19 + gap, len(cnf)) + record(serial + b";1", 20 + gap, len(elf))
+    volume[156:156 + 34] = record(b"\0", 18, len(folder) if gap else 2048, 2)
+    return [*[bytes(2048)] * 16, bytes(volume), bytes(2048), folder.ljust(2048, b"\0"), *[bytes(2048)] * gap, cnf.ljust(2048, b"\0"), elf.ljust(2048, b"\0")]
 
 
 class Discs(unittest.TestCase):
@@ -51,6 +52,9 @@ class Discs(unittest.TestCase):
     def test_the_disc_is_identified_and_its_program_written(self):
         source = self.image("plain.iso", sectors())
         self.assertEqual(disc.identify(source)[:2], ("SLPM-65268", "SLPM_652.68"))
+        far = self.image("far.iso", sectors(gap=3000))
+        self.assertEqual(disc.identify(far)[0], "SLPM-65268")
+        far.stream.close()
         info = disc.prepare(source, self.folder / "game")
         self.assertEqual(json.loads((self.folder / "game/disc.json").read_text())["program"], info["program"])
         self.assertEqual((self.folder / "game/SLPM_652.68").read_bytes()[:4], b"\x7fELF")
@@ -71,8 +75,8 @@ class Discs(unittest.TestCase):
 
 class Program(unittest.TestCase):
     def test_only_the_known_program_is_accepted(self):
-        with self.assertRaisesRegex(ValueError, "another version"):
-            disc.known(b"\x7fELF" + bytes(100))
+        with self.assertRaisesRegex(ValueError, "another version.*Found SLPM-65268, version 9.99, program [0-9a-f]{12};"):
+            disc.known(b"\x7fELF" + bytes(100), "SLPM-65268", "9.99")
 
 
 class Player(unittest.TestCase):

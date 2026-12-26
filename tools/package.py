@@ -111,6 +111,25 @@ def smoke(program, temp):
     print(f"{program.name}: starts, lists its options and refuses a wrong disc image", flush=True)
 
 
+def recognises(program, folder):
+    """The quick look of the Windows program at made-up discs. From the Battle Gear 3 port, df2c7df."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    from test_tools import sectors
+    disc = folder / "made up.iso"
+    def look(data):
+        disc.write_bytes(b"".join(data))
+        return subprocess.run([*program, "--inspect-disc", "--disc", disc], capture_output=True, text=True)
+    for gap in (0, 3000):
+        check = look(sectors(gap=gap))
+        if check.returncode or check.stdout.strip() != "SLPM-65268":
+            raise RuntimeError(f"The Windows program did not recognise a made-up disc: {check}")
+    check = look(sectors(b"SLUS_207.21", gap=3000))
+    if not check.returncode or "SLUS_207.21;1, version 1.01. Expected" not in check.stderr:
+        raise RuntimeError(f"The Windows program did not say which disc it found: {check}")
+    disc.unlink()
+    print("The Windows program recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
+
+
 def windows(stage, app, output):
     payload = stage / "support.zip"
     with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_STORED) as archive:  # readable for virus scanners
@@ -131,6 +150,7 @@ def windows(stage, app, output):
     if digest(stage / "extracted" / program.name) != digest(program):
         raise RuntimeError("The ZIP holds a different program")
     smoke(stage / "extracted" / program.name, stage)
+    recognises([program], stage)
     return [program, bundle]
 
 

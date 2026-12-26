@@ -113,11 +113,12 @@ def identify(iso):
     return serial, program, data, fields
 
 
-def known(program):
+def known(program, serial="another disc", version="not named"):
     """The list of code addresses belongs to one version of the program."""
-    if hashlib.sha256(program).hexdigest() != PROGRAM:
+    found = hashlib.sha256(program).hexdigest()
+    if found != PROGRAM:
         raise ValueError("This is another version of the game, or its program was changed, for example by a translation. "
-                         "Only the original version 1.01 is supported")
+                         f"Found {serial}, version {version}, program {found[:12]}; only the original version 1.01, program {PROGRAM[:12]}, is supported")
 
 
 def prepare(iso, game):
