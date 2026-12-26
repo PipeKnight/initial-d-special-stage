@@ -32,7 +32,8 @@ gh attestation verify InitialDSpecialStage-Windows-x64.exe --repo PipeKnight/ini
 Start it and choose your disc image. The first start builds the game and then plays the beginning of two races unseen, so that nothing has
 to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
 without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the data folder; they take
-1.5 GB there and change nothing in the system. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
+1.5 GB there and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
+`~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
 says why. Keep the image where it is. Memory card, keys, quick saves and logs are kept in the data folder:
 `%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
 `~/Library/Application Support/InitialDSpecialStageRecomp`.
