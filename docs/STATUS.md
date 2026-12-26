@@ -2,7 +2,7 @@
 
 ## 2026-12-24 · Original disc: sixteen story stages won, all eleven courses driven
 
-Everything in this section was measured on the Japanese original on the Linux server, with the current build. [Version 0.1.0](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v0.1.0) was built from `c885d57`.
+Everything in this section was measured on the Japanese original on the Linux server, with the current build. [Version 0.1.0](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v0.1.0) was built from `c885d57`. What came after it for [0.1.1](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v0.1.1) is listed [below](#build-of-25-december-for-011-fixes-from-the-sibling-projects).
 
 ### Image
 
@@ -91,7 +91,7 @@ Left out on purpose: `gs-native32`, `intel-dx12-draw` and `parallel-draw`, which
 
 ### Setup and packages
 
-The player's setup, the packages and their checks follow the pattern of my other PS2 ports (Racing Battle, d7101c5). There is no release.
+The player's setup, the packages and their checks follow the pattern of my other PS2 ports (Racing Battle, d7101c5).
 
 * **Vector programs.** The setup plays the first 20 seconds of two arcade races unseen, Akagi 2 in rain and Myogi 4 at night: [prepare-rain.route](../tests/prepare-rain.route) and [prepare-night.route](../tests/prepare-night.route), 7,900 frames each from power-on without a memory card. Started from an empty set they asked for 42 and 44 programs, together for exactly the 48 known ones.
 * **Package contents**, unpacked on Linux: the tools build and run a small made-up program, reuse its vector programs on the second start, and pass the controller tests for the classic, racing trigger and wheel layouts.
