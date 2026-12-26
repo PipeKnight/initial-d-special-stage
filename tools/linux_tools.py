@@ -1,7 +1,7 @@
 """Build tools for Linux systems that have none, such as SteamOS: Clang, CMake, Ninja and the C++ and SDL2 development files.
 
 A system that has them all uses its own, and nothing is fetched. Otherwise the packages in linux-sdk.explicit are downloaded from conda-forge,
-checked against the SHA-256 beside each address and installed below the game's own data folder. Nothing is installed into the system and no
+checked against the SHA-256 beside each address and installed below the game's own data folder (see root() for the exception). Nothing is installed into the system and no
 administrator rights are needed. The list and the way to install it come from WRC: Rally Evolved Recomp (scripts/LinuxPortableTools.sh).
 
 The file is the same in every game. A setup calls:
@@ -28,22 +28,30 @@ SIZE = 302227439 + 18292808  # the downloads of LIST and MANAGER together, in by
 SPACE = 4 << 30  # free space while the set is being unpacked
 CORE = ("bin/clang++", "bin/ld.lld", "bin/cmake", "bin/ninja")
 SDL = "libSDL2-2.0.so.0"
+PLAIN = r"[\w/ .+@-]+"
 # The game runs with the system's graphics driver. So it takes the Vulkan loader from the system too and carries its C++ library inside, where the
-# driver cannot meet it. Only what the system lacks lies in ../run. The second address of it is for folders with a colon in their name: the first
-# would fall apart there. It counts from the game's program, which lies two folders below the one that holds the tools.
+# driver cannot meet it. Only what the system lacks lies in ../run.
 COMPILER = """#!/bin/sh
 here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P) || exit 1
 sdk=$here/sdk
 exec "$sdk/bin/${0##*/}" --no-default-config -Qunused-arguments --target=x86_64-conda-linux-gnu \\
     --sysroot="$sdk/x86_64-conda-linux-gnu/sysroot" --gcc-toolchain="$sdk" --ld-path="$sdk/bin/ld.lld" -isystem "$sdk/include" "-L$sdk/lib" \\
-    -static-libstdc++ -static-libgcc -Wl,--exclude-libs,libstdc++.a:libgcc.a:libgcc_eh.a -Xlinker -rpath -Xlinker "$here/run" \\
-    -Xlinker -rpath -Xlinker "\\$ORIGIN/../../${here##*/}/run" "$@"
+    -static-libstdc++ -static-libgcc -Wl,--exclude-libs,libstdc++.a:libgcc.a:libgcc_eh.a "-Wl,-rpath,$here/run" "$@"
 """
 NOT_IN_RUN = ("libvulkan", "libGL", "libEGL", "libOpenGL", "libGLES", "libdrm", "libgbm", "libstdc++", "libgcc_s", "libasan", "libtsan", "libubsan", "liblsan")
 
 
 def root(folder):
-    return Path(folder) / ("linux-tools-" + hashlib.sha256(LIST.read_bytes()).hexdigest()[:16])
+    """Where the set lies: below the game's folder, or in the player's own data folder if the path has characters such as : , [ ] in it. CMake does not
+    work from such a place, and PATH cannot hold it. The game itself may lie anywhere. None if both are unfit."""
+    name = "linux-tools-" + hashlib.sha256(LIST.read_bytes()).hexdigest()[:16]
+    folder = Path(folder).absolute()
+    if re.fullmatch(PLAIN, str(folder)):
+        return folder / name
+    for place in (os.environ.get("XDG_DATA_HOME", ""), os.path.expanduser("~/.local/share")):
+        if place.startswith("/") and re.fullmatch(PLAIN, place):
+            return Path(place) / "game-build-tools" / hashlib.sha256(os.fsencode(folder)).hexdigest()[:12] / name
+    return None
 
 
 def system_tools():
@@ -155,7 +163,7 @@ def install(home, say):
     say(0.8, "Installing the build tools")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CONDA", "MAMBA", "LD_"))}
     (home / "mamba").mkdir()
-    (home / "mamba/pkgs").symlink_to("../packages")  # where it looks by itself; it would read a folder given in CONDA_PKGS_DIRS as a list: [ ] , and : break it
+    (home / "mamba/pkgs").symlink_to("../packages")  # where it looks by itself
     env.update(HOME=str(home / "mamba"), XDG_CACHE_HOME=str(home / "mamba/cache"))
     done = subprocess.run([home / "micromamba", "--no-rc", "--root-prefix", home / "mamba", "create", "--yes", "--offline", "--no-pyc", "--safety-checks", "enabled", "--extra-safety-checks",
                            "-p", home / "sdk", "--file", LIST], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -178,25 +186,6 @@ def install(home, say):
     print("Build tools installed", flush=True)
 
 
-def plain(home):
-    """The folder under a name that PATH and CMake can take: a colon, a comma or brackets in it break them. The link's name stays the same, because
-    CMake starts anew when the compiler moves."""
-    if re.fullmatch(r"[\w/ .+-]+", str(home)):
-        return home
-    for place in (os.environ.get("XDG_CACHE_HOME", ""), os.path.expanduser("~/.cache")):
-        if place.startswith("/") and re.fullmatch(r"[\w/ .+-]+", place):
-            link = Path(place) / "game-build-tools" / hashlib.sha256(os.fsencode(home)).hexdigest()[:12]
-            try:
-                link.parent.mkdir(parents=True, exist_ok=True)
-                if not link.is_symlink() or os.readlink(link) != str(home):
-                    link.unlink(missing_ok=True)
-                    link.symlink_to(home)
-                return link
-            except OSError:
-                pass
-    raise RuntimeError(f"The build tools do not work in {home}. Choose a data folder without special characters in its name")
-
-
 def activate(home):
     try:
         ctypes.CDLL(SDL)
@@ -206,17 +195,16 @@ def activate(home):
             for file in (home / "sdk/lib").glob("*.so*"):
                 if not file.name.startswith(NOT_IN_RUN) and not (home / "run" / file.name).is_symlink():
                     (home / "run" / file.name).symlink_to(Path("../sdk/lib") / file.name)
-    short = plain(home)
-    path = os.pathsep.join((str(short / "bin"), str(short / "sdk/bin")))
+    path = os.pathsep.join((str(home / "bin"), str(home / "sdk/bin")))
     if not os.environ.get("PATH", "").startswith(path):
         os.environ["PATH"] = path + os.pathsep + os.environ.get("PATH", os.defpath)
-    os.environ.update(CC=str(short / "bin/clang"), CXX=str(short / "bin/clang++"), CMAKE_PREFIX_PATH=str(short / "sdk"))
+    os.environ.update(CC=str(home / "bin/clang"), CXX=str(home / "bin/clang++"), CMAKE_PREFIX_PATH=str(home / "sdk"))
 
 
 def use(folder):
     """Take the tools fetched earlier. Quick enough for every start."""
     home = root(folder)
-    if (home / "ready").is_file() and all(os.access(home / name, os.X_OK) for name in ("bin/clang++", *("sdk/" + name for name in CORE))):
+    if home and (home / "ready").is_file() and all(os.access(home / name, os.X_OK) for name in ("bin/clang++", *("sdk/" + name for name in CORE))):
         activate(home)
         return True
     return False
@@ -225,13 +213,15 @@ def use(folder):
 def provide(folder, say):
     """Everything a build needs: from the system if it has it all, otherwise the fetched set, whole and unchanged."""
     home = root(folder)
-    if not (home / "ready").is_file():
+    if not home or not (home / "ready").is_file():
         missing = system_tools()
         if not missing:
             return False
         print("Not on this system: " + ", ".join(missing), flush=True)
         if os.uname().machine != "x86_64":
             raise RuntimeError(f"This system lacks {', '.join(missing)}; the README says how to install them")
+        if not home:
+            raise RuntimeError(f"The build tools do not work in {folder}. Choose a data folder without special characters in its name")
         install(home, say)
     elif (home / "ready").read_text().splitlines() != [str(home), fingerprint(home / "sdk")] or (home / "bin/clang++").read_text() != COMPILER:
         print("The build tools were moved or changed; installing them again", flush=True)

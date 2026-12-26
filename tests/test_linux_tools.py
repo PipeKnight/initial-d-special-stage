@@ -71,6 +71,7 @@ class LinuxTools(unittest.TestCase):
         self.enterContext(mock.patch.object(tools.time, "sleep"))
         (self.temp / "home").mkdir()
         self.enterContext(mock.patch.dict(os.environ, HOME=str(self.temp / "home")))
+        os.environ.pop("XDG_DATA_HOME", None)
         self.lines = []
 
     def provide(self, missing=("Clang",)):
@@ -89,7 +90,9 @@ class LinuxTools(unittest.TestCase):
         self.assertTrue(any(first for _, first in Server.asked), Server.asked)  # went on where it broke off
         home = tools.root(self.temp / NAME)
         self.assertLessEqual({f.name for f in home.iterdir()}, {"sdk", "bin", "run", "ready", "micromamba"})
-        self.assertEqual([f.name for f in (self.temp / "home").iterdir()], [".cache"])  # only the link for the folder's odd name
+        self.assertEqual([f.name for f in (self.temp / "home").rglob("*") if f.name == ".leftover"], [])
+        self.assertTrue(home.is_relative_to(self.temp / "home/.local/share"))  # because of the folder's odd name
+        self.assertEqual(tools.root(self.temp / "a b").parent, self.temp / "a b")
         parts = [part for part, _ in self.lines]
         self.assertEqual(parts, sorted(parts))
         self.assertIn("of 0 MB", self.lines[1][1])
@@ -127,6 +130,14 @@ class LinuxTools(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "could not be downloaded.*Check the internet connection"):
             self.provide()
         self.assertFalse(tools.use(self.temp / NAME))
+
+    def test_a_system_with_tools_may_have_any_folder_names(self):
+        os.environ["HOME"] = str(self.temp / "a [1]")
+        self.assertIsNone(tools.root(self.temp / NAME))
+        self.assertFalse(tools.use(self.temp / NAME))
+        self.assertFalse(self.provide(missing=()))
+        with self.assertRaisesRegex(RuntimeError, "without special characters"):
+            self.provide()
 
     def test_too_little_space_is_said_before_the_download(self):
         with mock.patch.object(tools, "SPACE", 1 << 60), self.assertRaisesRegex(RuntimeError, "GB of free space"):
