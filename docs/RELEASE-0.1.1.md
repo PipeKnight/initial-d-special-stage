@@ -15,7 +15,7 @@ The first start is quicker, and the game now copes with computers that have no s
 
 Linux and macOS need [build dependencies](https://github.com/PipeKnight/initial-d-special-stage/blob/v0.1.1/README.md#download). Windows downloads its tools on first use. Setup compiles the game on your computer and plays the start of two races unseen. This can take tens of minutes. Keep the ISO available for play.
 
-**Coming from 0.1.0:** start the new version with the same ISO. It runs the setup once more and then removes the old compiled game. Memory card, keys, settings and quick saves lie outside the part that is replaced.
+**Coming from 0.1.0:** start the new version with the same ISO. It runs the setup once more and then removes the old compiled game. Memory card, keys, settings and quick saves lie outside the part that is replaced. I checked on Linux that a memory card and the keys stay the same and that the save still loads.
 
 ### Driving
 
