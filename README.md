@@ -1,5 +1,19 @@
 # Initial D: Special Stage Recomp
 
+## Building with ps2nr
+
+This checkout uses [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr)
+at `e5728d994ca47bf59c842d82a982723facb08b56`. Clone it beside this repository or set
+`PIPEKNIGHT_PS2_SOURCE` to the checkout. Setup exports the game profile and verifies its
+SHA-256 offline. `patches/` records the original changes; the ps2nr profile replaces
+that patch series. The migration is still undergoing gameplay and platform checks.
+The release information below describes the earlier public builds.
+The Packages workflow builds on relevant pushes to `main`. To prepare a release,
+run it on `main` with the version in `tools/package.py`. Select **publish** only
+to create the GitHub Release after verification. Credit to PipeKnight, Samir Nuri and exoteric33
+for the MIT runtime and adaptations (see `LICENSE` and `patches/LICENSE`).
+
+
 An independent port of *Initial D: Special Stage* (頭文字D Special Stage, SEGA, 2003) for PlayStation 2. It compiles the game on your
 computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65268`, version 1.01, only. The game's menus
 and story are in Japanese.
@@ -63,7 +77,7 @@ outside Git.
 
 ## Credits
 
-The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in
+The runtime is [ps2nr](https://github.com/PipeKnight/ps2nr), adapted from ps2-native-recomp by exoteric33 and the changes in
 [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
 documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
