@@ -17,8 +17,8 @@ Finished versions are on the [releases page](https://github.com/PipeKnight/initi
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `InitialDSpecialStage-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher. `SHA256SUMS` lists the
 checksums. Where the files of a release come from can be checked with GitHub's tool:
@@ -30,8 +30,10 @@ gh attestation verify InitialDSpecialStage-Windows-x64.exe --repo PipeKnight/ini
 ## Playing
 
 Start it and choose your disc image. The first start builds the game and then plays the beginning of two races unseen, so that nothing has
-to be compiled during play. That takes several minutes and about 250 MB, on Windows about 1 GB more for the build tools. Later starts go
-straight to the game. Keep the image where it is. Memory card, keys, quick saves and logs are kept in the data folder:
+to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
+without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the data folder; they take
+1.5 GB there and change nothing in the system. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
+says why. Keep the image where it is. Memory card, keys, quick saves and logs are kept in the data folder:
 `%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
 `~/Library/Application Support/InitialDSpecialStageRecomp`.
 
@@ -62,6 +64,10 @@ The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-reco
 [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
 documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+
+The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
+[micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
+package keeps its own licence.
 
 The icon is the game's official cover art. It belongs to its owners and is [not covered by the MIT licence](packaging/ICON.md).
 

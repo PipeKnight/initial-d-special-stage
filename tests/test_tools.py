@@ -61,7 +61,7 @@ class Discs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "found SLES-00001"):
             disc.identify(other)
         other.stream.close()
-        with self.assertRaisesRegex(ValueError, "Not an ISO 9660"):
+        with self.assertRaisesRegex(ValueError, "not a plain .iso disc image"):
             self.image("empty.iso", [bytes(2048)] * 20)
         short = self.image("short.iso", sectors()[:20])
         with self.assertRaisesRegex(ValueError, "Truncated"):
@@ -142,6 +142,27 @@ class Player(unittest.TestCase):
         self.assertEqual(version("").stdout.strip(), package.NEXT + "-dev")
         self.assertEqual(version(package.NEXT).stdout.strip(), package.NEXT)
         self.assertNotEqual(version("9.9.9").returncode, 0)
+
+    def test_little_memory_means_fewer_compile_jobs(self):
+        real = desktop.available_memory, desktop.os.cpu_count
+        try:
+            desktop.os.cpu_count = lambda: 16
+            for free, jobs in ((None, 6), (12 << 30, 6), (2 << 30, 4), (100 << 20, 1)):
+                desktop.available_memory = lambda: free
+                self.assertEqual(desktop.compile_jobs(), jobs)
+        finally:
+            desktop.available_memory, desktop.os.cpu_count = real
+
+    def test_a_failed_setup_leaves_a_log(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "logs/setup.log"
+            with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaises(RuntimeError):
+                with desktop.Log(path):
+                    print("a step")
+                    raise RuntimeError("a reason")
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue("a step" in text and "Error: a reason" in text and str(path) in out.getvalue(), text)
+            self.assertNotIn(str(Path.home()), text)
 
     def test_a_card_that_cannot_be_prepared_does_not_stop_the_setup(self):
         with tempfile.TemporaryDirectory() as temp:

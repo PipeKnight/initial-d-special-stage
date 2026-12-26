@@ -27,7 +27,7 @@ NAME = "InitialDSpecialStage"
 APP_ID = "io.github.PipeKnight.InitialDSpecialStage"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "config/af2ae3185348.entries.txt")
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "config/af2ae3185348.entries.txt")
 
 
 def text(path):

@@ -18,7 +18,7 @@ class Iso:
         volume = self.at(16 * 2048, 2048) if self.length >= 17 * 2048 else b""
         if volume[1:6] != b"CD001":
             self.stream.close()
-            raise ValueError("Not an ISO 9660 image with 2048-byte sectors")
+            raise ValueError("This file is not a plain .iso disc image. Images in other forms, such as .chd, .cso or .bin, have to be converted to .iso first")
         self.label = volume[40:72].decode("ascii", "replace").strip()
         self.created = volume[813:829].decode("ascii", "replace")
         self.volume_bytes = struct.unpack_from("<I", volume, 80)[0] * 2048
