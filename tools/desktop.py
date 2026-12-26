@@ -30,6 +30,7 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 ROUTES = {"prepare-rain": 7900, "prepare-night": 7900}
 ENTRIES = ROOT / "config/af2ae3185348.entries.txt"  # code addresses the translator cannot find by itself; made by tools/scan_entries.py
 RUNNER = "build/ps2run" + EXE
+PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 
 
 class WrongDisc(ValueError):
@@ -274,7 +275,7 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls)
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST))
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
     if args.presentation == "sdl":

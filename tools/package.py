@@ -18,7 +18,7 @@ from build import ROOT, run
 from desktop import ROUTES, TITLE, digest
 
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-NEXT = "0.1.3"  # the only place that names the version
+NEXT = "0.1.4"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
 VERSION = NEXT if os.environ.get("RELEASE_VERSION") else NEXT + "-dev"
 if os.environ.get("RELEASE_VERSION") not in (None, "", NEXT):
@@ -27,7 +27,8 @@ NAME = "InitialDSpecialStage"
 APP_ID = "io.github.PipeKnight.InitialDSpecialStage"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "config/af2ae3185348.entries.txt")
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "config/af2ae3185348.entries.txt",
+         *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
 def text(path):
@@ -90,7 +91,7 @@ def support(dest, work):
         if os.name == "nt":
             (dest / "portable.ps1").write_text(portable_installer(source), encoding="utf-8-sig")
     for name in ("LICENSE", "patches/LICENSE", *TOOLS, *(f"tests/{r}.route" for r in ROUTES)):
-        (dest / name).parent.mkdir(exist_ok=True)
+        (dest / name).parent.mkdir(parents=True, exist_ok=True)
         (dest / name).write_bytes(text(ROOT / name))
     (dest / "VERSION").write_text(VERSION + "\n", newline="\n")
 
