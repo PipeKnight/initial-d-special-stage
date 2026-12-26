@@ -4,9 +4,9 @@ An independent port of *Initial D: Special Stage* (頭文字D Special Stage, SEG
 computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65268`, version 1.01, only. The game's menus
 and story are in Japanese.
 
-**Early version. Nobody has played it by hand yet.** On Linux a test program has won the first 18 story stages and driven nine of the
-eleven courses, the other two only in an altered test, and progress survived a restart. Picture on a screen, sound from speakers, a real
-controller, and the game on a real Windows PC or Mac are untested. See [status](docs/STATUS.md) for what has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
+**Early version.** A player has driven races in Legend of the Streets, story and time attack on Windows 11. On Linux a test program has won
+the first 18 story stages and driven nine of the eleven courses, the other two only in an altered test, and progress survived a restart.
+A real controller and the game on a real Mac are untested. See [status](docs/STATUS.md) for what has been observed and [acceptance](docs/ACCEPTANCE.md) for what is open.
 
 No game data is included: no game code, sound or BIOS files, and no artwork except the cover as the icon. You need an `.iso` image of your own disc.
 
@@ -39,6 +39,8 @@ says why. Keep the image where it is. Memory card, keys, quick saves and logs ar
 `~/Library/Application Support/InitialDSpecialStageRecomp`.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
+  swaps them. If a pad has an X-input mode, that one is always known.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
 
