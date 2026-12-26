@@ -13,6 +13,7 @@ import hashlib
 import http.client
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -28,13 +29,15 @@ SPACE = 4 << 30  # free space while the set is being unpacked
 CORE = ("bin/clang++", "bin/ld.lld", "bin/cmake", "bin/ninja")
 SDL = "libSDL2-2.0.so.0"
 # The game runs with the system's graphics driver. So it takes the Vulkan loader from the system too and carries its C++ library inside, where the
-# driver cannot meet it. Only what the system lacks lies in ../run.
+# driver cannot meet it. Only what the system lacks lies in ../run. The second address of it is for folders with a colon in their name: the first
+# would fall apart there. It counts from the game's program, which lies two folders below the one that holds the tools.
 COMPILER = """#!/bin/sh
 here=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P) || exit 1
 sdk=$here/sdk
 exec "$sdk/bin/${0##*/}" --no-default-config -Qunused-arguments --target=x86_64-conda-linux-gnu \\
     --sysroot="$sdk/x86_64-conda-linux-gnu/sysroot" --gcc-toolchain="$sdk" --ld-path="$sdk/bin/ld.lld" -isystem "$sdk/include" "-L$sdk/lib" \\
-    -static-libstdc++ -static-libgcc -Wl,--exclude-libs,libstdc++.a:libgcc.a:libgcc_eh.a "-Wl,-rpath,$here/run" "$@"
+    -static-libstdc++ -static-libgcc -Wl,--exclude-libs,libstdc++.a:libgcc.a:libgcc_eh.a -Xlinker -rpath -Xlinker "$here/run" \\
+    -Xlinker -rpath -Xlinker "\\$ORIGIN/../../${here##*/}/run" "$@"
 """
 NOT_IN_RUN = ("libvulkan", "libGL", "libEGL", "libOpenGL", "libGLES", "libdrm", "libgbm", "libstdc++", "libgcc_s", "libasan", "libtsan", "libubsan", "liblsan")
 
@@ -152,8 +155,9 @@ def install(home, say):
     say(0.8, "Installing the build tools")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("CONDA", "MAMBA", "LD_"))}
     (home / "mamba").mkdir()
-    env.update(HOME=str(home / "mamba"), MAMBA_ROOT_PREFIX=str(home / "mamba"), CONDA_PKGS_DIRS=str(home / "packages"), XDG_CACHE_HOME=str(home / "mamba/cache"))
-    done = subprocess.run([home / "micromamba", "--no-rc", "create", "--yes", "--offline", "--no-pyc", "--safety-checks", "enabled", "--extra-safety-checks",
+    (home / "mamba/pkgs").symlink_to("../packages")  # where it looks by itself; it would read a folder given in CONDA_PKGS_DIRS as a list: [ ] , and : break it
+    env.update(HOME=str(home / "mamba"), XDG_CACHE_HOME=str(home / "mamba/cache"))
+    done = subprocess.run([home / "micromamba", "--no-rc", "--root-prefix", home / "mamba", "create", "--yes", "--offline", "--no-pyc", "--safety-checks", "enabled", "--extra-safety-checks",
                            "-p", home / "sdk", "--file", LIST], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, errors="replace")
     if done.returncode or not all(os.access(home / "sdk" / name, os.X_OK) for name in CORE):
@@ -174,6 +178,25 @@ def install(home, say):
     print("Build tools installed", flush=True)
 
 
+def plain(home):
+    """The folder under a name that PATH and CMake can take: a colon, a comma or brackets in it break them. The link's name stays the same, because
+    CMake starts anew when the compiler moves."""
+    if re.fullmatch(r"[\w/ .+-]+", str(home)):
+        return home
+    for place in (os.environ.get("XDG_CACHE_HOME", ""), os.path.expanduser("~/.cache")):
+        if place.startswith("/") and re.fullmatch(r"[\w/ .+-]+", place):
+            link = Path(place) / "game-build-tools" / hashlib.sha256(os.fsencode(home)).hexdigest()[:12]
+            try:
+                link.parent.mkdir(parents=True, exist_ok=True)
+                if not link.is_symlink() or os.readlink(link) != str(home):
+                    link.unlink(missing_ok=True)
+                    link.symlink_to(home)
+                return link
+            except OSError:
+                pass
+    raise RuntimeError(f"The build tools do not work in {home}. Choose a data folder without special characters in its name")
+
+
 def activate(home):
     try:
         ctypes.CDLL(SDL)
@@ -183,10 +206,11 @@ def activate(home):
             for file in (home / "sdk/lib").glob("*.so*"):
                 if not file.name.startswith(NOT_IN_RUN) and not (home / "run" / file.name).is_symlink():
                     (home / "run" / file.name).symlink_to(Path("../sdk/lib") / file.name)
-    path = os.pathsep.join((str(home / "bin"), str(home / "sdk/bin")))
+    short = plain(home)
+    path = os.pathsep.join((str(short / "bin"), str(short / "sdk/bin")))
     if not os.environ.get("PATH", "").startswith(path):
         os.environ["PATH"] = path + os.pathsep + os.environ.get("PATH", os.defpath)
-    os.environ.update(CC=str(home / "bin/clang"), CXX=str(home / "bin/clang++"), CMAKE_PREFIX_PATH=str(home / "sdk"))
+    os.environ.update(CC=str(short / "bin/clang"), CXX=str(short / "bin/clang++"), CMAKE_PREFIX_PATH=str(short / "sdk"))
 
 
 def use(folder):
