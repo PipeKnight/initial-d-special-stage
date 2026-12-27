@@ -20,6 +20,10 @@ Finished versions are on the [releases page](https://github.com/PipeKnight/initi
 | Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
 | macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
+The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such
+as HD Graphics 4400) and older have neither. From 0.1.4 on the game is meant to start there too, but the processor has to draw the picture, and
+that is too slow to play.
+
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher. `SHA256SUMS` lists the
 checksums. Where the files of a release come from can be checked with GitHub's tool:
 

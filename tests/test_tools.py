@@ -175,6 +175,15 @@ class Player(unittest.TestCase):
                     desktop.warm_card(Path(temp), command, "clang++")
                 self.assertIn("was not prepared", out.getvalue())
 
+    def test_the_setup_says_whether_a_graphics_card_can_be_used(self):
+        adapter, end = "[gpu] A card (driver 1) on Vulkan", "[ps2run] stopped after 2 frames"
+        cases = (([adapter, end], "Graphics card ready"), ([adapter], "was not prepared"), ([adapter, "[gpu] a draw program FAILED", end], "was not prepared"),
+                 (["[gs] WebGPU unavailable, using the software renderer", end], "too slow to play"))
+        for lines, answer in cases:
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as out:
+                desktop.warm_card(Path(temp), [sys.executable, "-c", f"print({chr(10).join(lines)!r})"], "clang++")
+            self.assertIn(answer, out.getvalue())
+
     def test_the_package_takes_sources_and_misses_no_include(self):
         import package
         with tempfile.TemporaryDirectory() as folder:

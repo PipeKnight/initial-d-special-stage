@@ -106,3 +106,4 @@ any-folder.patch
 pad-layout.patch
 pad-list.patch
 pad-ports.patch
+no-software-card.patch
