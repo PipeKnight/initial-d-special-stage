@@ -17,6 +17,6 @@ Every item is open until a dated result names the disc image and build.
 - [x] Setup, first start and races on a real Windows PC (0.1.1 on Windows 11, a player's report at RecompLauncher, 2026-12-26)
 - [ ] Setup and first start on a real Mac
 - [ ] The profile used through RecompLauncher itself; [six features](LAUNCHER.md) are claimed and tested without it
-- [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing; the profile claims it from 0.1.4, see [LAUNCHER.md](LAUNCHER.md))
+- [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing; the profile claims it from 1.0.0, see [LAUNCHER.md](LAUNCHER.md))
 
 Later: English text, widescreen.

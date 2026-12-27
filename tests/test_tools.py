@@ -168,6 +168,24 @@ class Player(unittest.TestCase):
             self.assertTrue("a step" in text and "Error: a reason" in text and str(path) in out.getvalue(), text)
             self.assertNotIn(str(Path.home()), text)
 
+    def test_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"]):
+                (Path(temp) / "vu").mkdir(exist_ok=True)
+                (Path(temp) / "vu/half.so").write_text("half")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++"))
+                self.assertIn("The setup goes on", out.getvalue())
+                self.assertEqual(list((Path(temp) / "vu").iterdir()), [])
+
+    def test_choices_keep_their_places(self):
+        # RecompLauncher remembers the position of a choice, not its name. Names may change; the order may not, and new choices go to the end.
+        settings = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"]
+        choices = {s["id"]: [c["args"] for c in s["choices"]] for s in settings}
+        self.assertEqual(choices["display"][:2], [[], ["--fullscreen"]])
+        self.assertEqual(choices["render-scale"][:3], [[], ["--scale", "1"], ["--scale", "2"]])
+        self.assertEqual(choices["controller-layout"][:2], [["--controls", "classic"], ["--controls", "racing-triggers"]])
+
     def test_a_card_that_cannot_be_prepared_does_not_stop_the_setup(self):
         with tempfile.TemporaryDirectory() as temp:
             for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"], [sys.executable, "-c", "print('no card')"]):

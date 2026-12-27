@@ -18,7 +18,7 @@ from build import ROOT, run
 from desktop import ROUTES, TITLE, digest
 
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-NEXT = "0.1.4"  # the only place that names the version
+NEXT = "1.0.0"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
 VERSION = NEXT if os.environ.get("RELEASE_VERSION") else NEXT + "-dev"
 if os.environ.get("RELEASE_VERSION") not in (None, "", NEXT):

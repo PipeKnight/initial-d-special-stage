@@ -12,7 +12,7 @@ No game data is included: no game code, sound or BIOS files, and no artwork exce
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The newest is [0.1.3](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v0.1.3); [its notes](docs/RELEASE-0.1.3.md) say what changed.
+Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.0; [its notes](docs/RELEASE-1.0.0.md) say what changed.
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Finished versions are on the [releases page](https://github.com/PipeKnight/initi
 | macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such
-as HD Graphics 4400) and older have neither. From 0.1.4 on the game is meant to start there too, but the processor has to draw the picture, and
+as HD Graphics 4400) and older have neither. From 1.0.0 on the game is meant to start there too, but the processor has to draw the picture, and
 that is too slow to play.
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher. `SHA256SUMS` lists the
@@ -42,6 +42,8 @@ says why. Keep the image where it is. Memory card, keys, quick saves and logs ar
 `%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
 `~/Library/Application Support/InitialDSpecialStageRecomp`.
 
+- **Keyboard:** W or Space accelerates, S or B brakes, A and D or the arrow keys steer, Q and E change gear, C changes the view and Escape pauses. In the menus the arrow keys
+  move, Enter chooses and Backspace goes back. These keys are new in 1.0.0; a `keys.ini` with changed keys stays as it is.
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them. If a pad has an X-input mode, that one is always known.
