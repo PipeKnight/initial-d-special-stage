@@ -275,7 +275,8 @@ def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
-    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST))
+    env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST),
+               PS2_PAD_EMPTY="0")  # this game does not pause for a lost controller, so it need not see an empty port; see docs/STATUS.md
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
     if args.presentation == "sdl":
