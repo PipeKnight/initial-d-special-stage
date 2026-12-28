@@ -20,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an isolated Python d
 import backend
 from build import EXE, ROOT
 import disc as discs
+import disc_report
+import entries
 import linux_tools
 
 TITLE = "Initial D: Special Stage"
@@ -28,9 +30,9 @@ CARD = "InitialD.ps2"
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
 # From power-on without a card into two arcade races. Together they use every vector program seen so far; docs/STATUS.md has the count.
 ROUTES = {"prepare-rain": 7900, "prepare-night": 7900}
-ENTRIES = ROOT / "config/af2ae3185348.entries.txt"  # code addresses the translator cannot find by itself; made by tools/scan_entries.py
 RUNNER = "build/ps2run" + EXE
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
+LIVE = "game/live.txt"  # in a build whose program was not played enough to know every place where code begins; see tools/entries.py
 
 
 class WrongDisc(ValueError):
@@ -146,6 +148,8 @@ def environment(slot, compiler, api="auto"):
         env["PS2_GS"] = "cpu"
     elif api != "auto":
         env["PS2_GPU_BACKEND"] = api
+    if (slot / LIVE).is_file():
+        env.update(PS2_EE_LIVE=str(slot / "ee"), PS2_EE_LIVE_QUICK="off", PS2_EE_LIVE_REPEATED_INTERPRET="1")
     return env
 
 
@@ -171,7 +175,7 @@ def warm(slot, command, compiler):
                                timeout=3600)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
-        if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
+        if missed and not (slot / LIVE).is_file() or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
             raise RuntimeError(f"The game stopped early while preparing; see {log}")
         if "did not finish compiling" in text or "building failed" in text:
             raise RuntimeError(f"A vector program could not be compiled; see {log}")
@@ -230,7 +234,7 @@ def slot_for(base, elf):
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"]))
-    for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py")), ENTRIES):
+    for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py", "entries.py")), *sorted((ROOT / "config").glob("*.entries.txt")), entries.MARKS):
         key.update(file.read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -240,13 +244,13 @@ def setup(args):
     try:
         source = discs.Iso(args.disc)
         serial, program, elf, fields = discs.identify(source)
-        discs.known(elf, serial, fields.get("VER", "not named"))
     except ValueError as error:
+        disc_report.show(args.disc)  # says in the log which disc it was
         raise WrongDisc(error)
     if sys.platform == "linux":
         linux_tools.use(base)
     slot, compiler = slot_for(base, elf)
-    info = {"program": program, "video": discs.EDITIONS[serial]}
+    info = {"program": program, "video": discs.EDITIONS[serial], "quick": discs.quick_folder(source, elf)}
     image = args.disc
     if slot and installed(slot):
         print("Using the verified build", flush=True)
@@ -261,9 +265,18 @@ def setup(args):
     progress(0.03, f"Reading {TITLE} {serial}")
     discs.prepare(source, slot / "game")
     (slot / "ready.json").unlink(missing_ok=True)
+    places, complete, note = entries.find(elf)
+    print(f"This disc is {serial}, version {fields.get('VER', 'not named')}. {note}", flush=True)
+    (slot / "game/entries.txt").write_text("".join(f"{place:x}\n" for place in places))
+    if (slot / "ee").exists():
+        shutil.rmtree(slot / "ee")  # may hold a half-written library from an interrupted setup
+    if complete:
+        (slot / LIVE).unlink(missing_ok=True)
+    else:
+        (slot / LIVE).write_text("Code that the list of this version lacks is translated while the game runs\n")
     progress(0.04, "Translating the game")
     with subprocess.Popen([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
-                           "--entries", ENTRIES, "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         shown = 0.0
         for line in build.stdout:
@@ -293,6 +306,8 @@ def setup(args):
 def play(args, slot, info, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
+    quick = data / info["quick"]
+    quick.mkdir(exist_ok=True)
     env = environment(slot, compiler, args.api)
     env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST),
                PS2_PAD_EMPTY="0")  # this game does not pause for a lost controller, so it need not see an empty port; see docs/STATUS.md
@@ -306,7 +321,7 @@ def play(args, slot, info, image, compiler):
         env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_NO_VU_THREAD="1", PS2_HW_CHECK_THREADS="0", PS2_VU_LIVE_JOBS="1")
     elif args.scale:
         env.update(PS2_SCALE="2" if args.scale == "auto" else args.scale, PS2_AUTO_SCALE="1" if args.scale == "auto" else "0")
-    command = [*runner_command(slot, info, image), "--game-dir", str(data), "--quick-dir", str(data),
+    command = [*runner_command(slot, info, image), "--game-dir", str(data), "--quick-dir", str(quick),
                "--fullscreen" if args.fullscreen else "--window"]
     if not args.no_card:
         command += ["--memcard", str(data / CARD)]
@@ -348,9 +363,7 @@ def main():
         p.error("--jobs and --frames take positive numbers")
     args.disc = args.disc.resolve(strict=True)
     if args.inspect_disc:
-        serial, _, elf, fields = discs.identify(discs.Iso(args.disc))
-        discs.known(elf, serial, fields.get("VER", "not named"))
-        print(serial)
+        print(discs.identify(discs.Iso(args.disc))[0])
         return
     args.data_dir = args.data_dir.resolve()
     args.setup_dir = (args.setup_dir or args.data_dir / "cache/setup").resolve()

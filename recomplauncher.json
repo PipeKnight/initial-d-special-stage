@@ -5,7 +5,7 @@
   "repo": "PipeKnight/initial-d-special-stage",
   "inputs": [{
     "id": "game",
-    "label": "Your PS2 disc image (ISO): Initial D: Special Stage, Japan (SLPM-65268)",
+    "label": "Your PS2 disc image (ISO): Initial D: Special Stage, Japan (SLPM-65268), version 1.01 or 2.00",
     "formats": [{"type": "file", "extensions": ["iso"]}],
     "check": {"iso9660": "SLPM_652.68", "ids": ["SLPM-65268"]}
   }],

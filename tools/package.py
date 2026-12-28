@@ -1,5 +1,6 @@
 """Build the player packages of this system from a fixed list of inputs. They contain no game data and no code made from it."""
 import argparse
+import hashlib
 import os
 from pathlib import Path, PurePosixPath
 import plistlib
@@ -18,7 +19,7 @@ from build import ROOT, run
 from desktop import ROUTES, TITLE, digest
 
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-NEXT = "1.0.0"  # the only place that names the version
+NEXT = "1.0.1"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
 VERSION = NEXT if os.environ.get("RELEASE_VERSION") else NEXT + "-dev"
 if os.environ.get("RELEASE_VERSION") not in (None, "", NEXT):
@@ -27,7 +28,8 @@ NAME = "InitialDSpecialStage"
 APP_ID = "io.github.PipeKnight.InitialDSpecialStage"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "config/af2ae3185348.entries.txt",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.py", "tools/linux_tools.py", "tools/linux-sdk.explicit",
+         "config/af2ae3185348.entries.txt", "config/a4d4587c5069.entries.txt", "config/entries.marks",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 
@@ -124,9 +126,14 @@ def recognises(program, folder):
         check = look(sectors(gap=gap))
         if check.returncode or check.stdout.strip() != "SLPM-65268":
             raise RuntimeError(f"The Windows program did not recognise a made-up disc: {check}")
+    check = look(sectors(b"SLPM_744.20"))
+    if check.returncode or check.stdout.strip() != "SLPM-74420":
+        raise RuntimeError(f"The Windows program did not recognise the later edition: {check}")
     check = look(sectors(b"SLUS_207.21", gap=3000))
     if not check.returncode or "SLUS_207.21;1, version 1.01. Expected" not in check.stderr:
         raise RuntimeError(f"The Windows program did not say which disc it found: {check}")
+    if f"program 104 bytes, SHA-256 {hashlib.sha256(bytes(sectors(b'SLUS_207.21', gap=3000)[-1][:104])).hexdigest()}" not in check.stdout:
+        raise RuntimeError(f"The Windows program did not describe the disc it refused: {check}")
     disc.unlink()
     print("The Windows program recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
 
