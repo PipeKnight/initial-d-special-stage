@@ -16,7 +16,8 @@
   },
   "start": {
     "program": ["InitialDSpecialStage-Windows-x64.exe", "InitialDSpecialStage-Linux-x64.AppImage", "AppRun", "InitialDSpecialStage.app"],
-    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
+    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
+    "opens": "game"
   },
   "settings": [
     {

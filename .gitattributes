@@ -3,3 +3,4 @@
 *.ico binary
 *.icns binary
 *.route text eol=lf
+third_party/** -text

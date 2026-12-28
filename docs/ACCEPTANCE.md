@@ -12,11 +12,11 @@ Every item is open until a dated result names the disc image and build.
 - [ ] 4:3 original presentation, resolution and API fallback
 - [ ] Classic pad, racing triggers, wheel
 - [x] Setup from the disc through the packaged entry point, with every setting of the launcher profile (2026-12-24, `51f436c3`, Linux, no screen)
-- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit ([run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152), 9e3f021)
+- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit ([run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152), 9e3f021; for 0.1.3 [run 51978209292](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51978209292), c7128b5)
 - [x] Setup from the disc and first pictures with the Windows package's scripts, Python and compiler (2026-12-24, `51f436c3`, under Wine, not the EXE itself)
 - [x] Setup, first start and races on a real Windows PC (0.1.1 on Windows 11, a player's report at RecompLauncher, 2026-12-26)
 - [ ] Setup and first start on a real Mac
-- [ ] The profile used through RecompLauncher itself; [five features](LAUNCHER.md) are claimed and tested without it
-- [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing, see [LAUNCHER.md](LAUNCHER.md))
+- [ ] The profile used through RecompLauncher itself; [six features](LAUNCHER.md) are claimed and tested without it
+- [ ] RecompLauncher: 4 of 4 features on the Developer Hub card (2026-12-26: 3 of 4, "Straight to Game" is missing; the profile claims it from 1.0.0, see [LAUNCHER.md](LAUNCHER.md))
 
 Later: English text, widescreen.

@@ -168,12 +168,39 @@ class Player(unittest.TestCase):
             self.assertTrue("a step" in text and "Error: a reason" in text and str(path) in out.getvalue(), text)
             self.assertNotIn(str(Path.home()), text)
 
+    def test_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"]):
+                (Path(temp) / "vu").mkdir(exist_ok=True)
+                (Path(temp) / "vu/half.so").write_text("half")
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++"))
+                self.assertIn("The setup goes on", out.getvalue())
+                self.assertEqual(list((Path(temp) / "vu").iterdir()), [])
+
+    def test_choices_keep_their_places(self):
+        # RecompLauncher remembers the position of a choice, not its name. Names may change; the order may not, and new choices go to the end.
+        settings = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"]
+        choices = {s["id"]: [c["args"] for c in s["choices"]] for s in settings}
+        self.assertEqual(choices["display"][:2], [[], ["--fullscreen"]])
+        self.assertEqual(choices["render-scale"][:3], [[], ["--scale", "1"], ["--scale", "2"]])
+        self.assertEqual(choices["controller-layout"][:2], [["--controls", "classic"], ["--controls", "racing-triggers"]])
+
     def test_a_card_that_cannot_be_prepared_does_not_stop_the_setup(self):
         with tempfile.TemporaryDirectory() as temp:
             for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"], [sys.executable, "-c", "print('no card')"]):
                 with contextlib.redirect_stdout(io.StringIO()) as out:
                     desktop.warm_card(Path(temp), command, "clang++")
                 self.assertIn("was not prepared", out.getvalue())
+
+    def test_the_setup_says_whether_a_graphics_card_can_be_used(self):
+        adapter, end = "[gpu] A card (driver 1) on Vulkan", "[ps2run] stopped after 2 frames"
+        cases = (([adapter, end], "Graphics card ready"), ([adapter], "was not prepared"), ([adapter, "[gpu] a draw program FAILED", end], "was not prepared"),
+                 (["[gs] WebGPU unavailable, using the software renderer", end], "too slow to play"))
+        for lines, answer in cases:
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as out:
+                desktop.warm_card(Path(temp), [sys.executable, "-c", f"print({chr(10).join(lines)!r})"], "clang++")
+            self.assertIn(answer, out.getvalue())
 
     def test_the_package_takes_sources_and_misses_no_include(self):
         import package

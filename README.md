@@ -26,13 +26,17 @@ No game data is included: no game code, sound or BIOS files, and no artwork exce
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The newest is [0.1.2](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v0.1.2); [its notes](docs/RELEASE-0.1.2.md) say what changed.
+Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.0; [its notes](docs/RELEASE-1.0.0.md) say what changed.
 
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `InitialDSpecialStage-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
 | Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
 | macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+
+The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such
+as HD Graphics 4400) and older have neither. From 1.0.0 on the game is meant to start there too, but the processor has to draw the picture, and
+that is too slow to play.
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher. `SHA256SUMS` lists the
 checksums. Where the files of a release come from can be checked with GitHub's tool:
@@ -52,8 +56,10 @@ says why. Keep the image where it is. Memory card, keys, quick saves and logs ar
 `%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
 `~/Library/Application Support/InitialDSpecialStageRecomp`.
 
+- **Keyboard:** W or Space accelerates, S or B brakes, A and D or the arrow keys steer, Q and E change gear, C changes the view and Escape pauses. In the menus the arrow keys
+  move, Enter chooses and Backspace goes back. These keys are new in 1.0.0; a `keys.ini` with changed keys stays as it is.
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
-- A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
+- Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them. If a pad has an X-input mode, that one is always known.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
 - `--help` lists every option.
@@ -81,6 +87,10 @@ The runtime is [ps2nr](https://github.com/PipeKnight/ps2nr), adapted from ps2-na
 [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
 documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+
+The button layouts of controllers that SDL does not know come from the community's
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
+[zlib licence](third_party/gamecontrollerdb/LICENSE). That a controller gets its old port back comes from the Rumble Racing port.
 
 The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
 [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
