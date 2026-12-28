@@ -28,7 +28,7 @@ NAME = "InitialDSpecialStage"
 APP_ID = "io.github.PipeKnight.InitialDSpecialStage"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.py", "tools/linux_tools.py", "tools/linux-sdk.explicit",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/vectors.py",
          "config/af2ae3185348.entries.txt", "config/a4d4587c5069.entries.txt", "config/entries.marks",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 

@@ -33,8 +33,8 @@ gh attestation verify InitialDSpecialStage-Windows-x64.exe --repo PipeKnight/ini
 
 ## Playing
 
-Start it and choose your disc image. The first start builds the game and then plays the beginning of two races unseen, so that nothing has
-to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
+Start it and choose your disc image. The first start builds the game, compiles the vector programs that it finds in it and plays the beginning of
+a race unseen, so that nothing has to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
 without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the data folder; they take
 1.5 GB there and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
 `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
@@ -72,7 +72,7 @@ outside Git.
 The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in
 [patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
-documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+documented this game's extra vector programs. `tools/vectors.py` is shared with my other ports. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
 
 The button layouts of controllers that SDL does not know come from the community's
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
