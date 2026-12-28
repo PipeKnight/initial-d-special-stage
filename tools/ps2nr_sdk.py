@@ -8,8 +8,8 @@ import tempfile
 import zipfile
 
 GAME = "initial-d-special-stage"
-REV = "ead305f033643cf9d3239cf90acc2fb676a5052e"
-SHA256 = "0e00b8fb2ae8d7c22aa8e77c8244f8504dcb08160471da70f38e0e1b0e18d665"
+REV = "66b45270e204a3ab83f134ead6c286b1915c12f9"
+SHA256 = "f3ee3fe080507415c282becb7bae934ca34fc59978fa95f93852f80bf7ff380f"
 ROOT = Path(__file__).resolve().parents[1]
 NAME = f"ps2-native-recomp-{REV}"
 
