@@ -160,7 +160,7 @@ def warm(slot, command, compiler, program, jobs=2):
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK=str(16 * jobs))
-    programs = 0
+    asked = programs = 0
     steps = [(0.75 + 0.23 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
     for part, name, frames in (*steps, (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
@@ -188,11 +188,14 @@ def warm(slot, command, compiler, program, jobs=2):
             raise RuntimeError(f"The game stopped early while preparing; see {log}")
         if "did not finish compiling" in text or "building failed" in text:
             raise RuntimeError(f"A vector program could not be compiled; see {log}")
-        programs += sum(int(n) for n in re.findall(r"\] (\d+) new vector programs compiled in ", text))
+        for places, made in re.findall(r"\] (\d+) new vector programs compiled in [\d.]+ s \((\d+) with", text):
+            asked += int(places)
+            programs += int(made)
     loaded = re.search(r"\] loaded (\d+) compiled vector programs from ", text)
     if not programs or not loaded or int(loaded[1]) != programs:
         raise RuntimeError(f"{programs} vector programs were compiled, but the next start loaded {loaded[1] if loaded else 'none'}")
-    print(f"{programs} vector programs ready", flush=True)
+    left = f"; {asked - programs} places left out, because the generator compiles no program there" if asked > programs else ""
+    print(f"{programs} vector programs ready{left}", flush=True)
 
 
 def prepare_programs(slot, command, compiler, program, jobs=2):

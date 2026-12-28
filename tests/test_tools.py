@@ -242,6 +242,19 @@ class Player(unittest.TestCase):
                 self.assertIn("The setup goes on", out.getvalue())
                 self.assertEqual([f.name for f in (Path(temp) / "vu").iterdir()], ["finished.so"])
 
+    def test_the_setup_counts_the_vector_programs_that_were_made(self):
+        """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
+        runner = ("import sys; n = sys.argv[sys.argv.index('--frames') + 1]; "
+                  "print('[vu-live +0.0s] loaded %d compiled vector programs from 2 files in vu' if n == '1' else "
+                  "'[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (22 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\\n"
+                  "[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in'); "
+                  "print(f'[ee] stopped after {n} frames, 5 cycles: frame limit reached')")
+        for loaded, right in ((24, True), (26, False), (22, False)):
+            with self.subTest(loaded), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(desktop.prepare_programs(Path(temp), [sys.executable, "-c", runner % loaded], "clang++", b""), right)
+                self.assertIn("24 vector programs ready; 2 places left out" if right else
+                              f"24 vector programs were compiled, but the next start loaded {loaded}", said.getvalue())
+
     def test_the_package_holds_every_tool_that_the_setup_loads(self):
         import package
         with tempfile.TemporaryDirectory() as temp:
