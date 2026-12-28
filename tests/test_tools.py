@@ -77,6 +77,20 @@ class Discs(unittest.TestCase):
         short.stream.close()
 
 
+    def test_a_cut_image_is_refused_and_a_trimmed_one_is_not(self):
+        whole = sectors()
+        whole[18] = (whole[18].rstrip(b"\0") + record(b"FILM.DAT;1", 21, 5000)).ljust(2048, b"\0")
+        whole += [b"\x01" * 2048] * 3
+        for name, data in (("whole.iso", whole), ("padded.iso", whole + [bytes(2048)] * 9)):
+            source = self.image(name, data)
+            self.assertEqual(disc.identify(source)[0], "SLPM-65268")
+            source.stream.close()
+        source = self.image("cut.iso", whole[:-1])
+        with self.assertRaisesRegex(ValueError, "incomplete.*FILM.DAT"):
+            disc.identify(source)
+        source.stream.close()
+
+
 class QuickSaves(unittest.TestCase):
     def test_every_other_disc_has_its_own_folder(self):
         one, moved = mock.Mock(files={"/A;1": (300, 5)}), mock.Mock(files={"/A;1": (301, 5)})
