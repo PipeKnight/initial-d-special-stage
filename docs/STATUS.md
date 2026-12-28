@@ -242,7 +242,7 @@ Each section was run with an empty set, recording every program it asked for. A 
 | Processor time of this step of the setup | 300 to 316 s | 412 to 448 s |
 | The same by the clock, on a busy server with 6 compilers at once instead of 2 | 227 to 249 s | 131 to 203 s |
 
-The pictures of the seven drives compared with 1.0.1 are the same (360 pictures). In the Subaru race 218,000 calls of compiled programs were compared with the interpreter, without a difference. These drives ran with the set of two races; the race at night had added no program to it on either version, and with one race 138 were ready again.
+The pictures of the seven drives compared with 1.0.1 are the same (360 pictures). In the Subaru race 218,000 calls of compiled programs were compared with the interpreter, without a difference. These drives ran with the set of two races; the race at night had added no program to it on either version, and with one race 138 were ready again. A complete setup of version 1.01 from `694cafe` in an empty folder, with the one race, also had 138 ready, and the Subaru race with it compiled none and gave the same 85 pictures.
 
 [The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. The speed above supports it: interpreted, these races run at 12 to 15 frames a second here too. The phone itself was not tested.
 
