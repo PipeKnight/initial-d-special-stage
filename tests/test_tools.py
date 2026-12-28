@@ -1,5 +1,6 @@
 """Checks of the disc reader and the player's options with made-up images. No game data."""
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 import zlib
 
@@ -17,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import desktop
 import disc
+import disc_report
+import entries
 
 
 def record(name, lba, size, flags=0):
@@ -73,10 +77,70 @@ class Discs(unittest.TestCase):
         short.stream.close()
 
 
+class QuickSaves(unittest.TestCase):
+    def test_every_other_disc_has_its_own_folder(self):
+        one, moved = mock.Mock(files={"/A;1": (300, 5)}), mock.Mock(files={"/A;1": (301, 5)})
+        names = [disc.quick_folder(*x) for x in ((one, b"1"), (one, b"2"), (moved, b"1"))]
+        self.assertEqual(len(set(names)), 3)
+        self.assertTrue(all(re.fullmatch("quick-[0-9a-f]{8}", name) for name in names))
+        with mock.patch.object(disc, "ORIGINAL", hashlib.sha256(b"1").hexdigest()):
+            self.assertEqual(disc.quick_folder(moved, b"1"), ".")
+
+    def test_a_refused_disc_is_described(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "other.iso"
+            image.write_bytes(b"".join(sectors(b"SLES_000.01")))
+            text = "\n".join(disc_report.lines(image))
+        self.assertIn("SLES_000.01", text)
+        self.assertIn("SHA-256 " + hashlib.sha256(b"\x7fELF" + bytes(100)).hexdigest(), text)
+        self.assertNotIn(temp, text)
+
+
 class Program(unittest.TestCase):
-    def test_only_the_known_program_is_accepted(self):
-        with self.assertRaisesRegex(ValueError, "another version.*Found SLPM-65268, version 9.99, program [0-9a-f]{12};"):
-            disc.known(b"\x7fELF" + bytes(100), "SLPM-65268", "9.99")
+    @staticmethod
+    def program(words, data=b"text"):
+        size = len(words) * 4 + 0x14000
+        header = b"\x7fELF" + struct.pack("<12xHHIII20x", 2, 8, 1, 0x100008, 52) + struct.pack("<8I", 1, 84, 0x100000, 0x100000, size, size, 7, 16)
+        return header + (struct.pack(f"<{len(words)}I", *words) + bytes(0x12000) + data).ljust(size, b"\0")
+
+    def test_a_version_is_known_by_its_code_and_other_code_is_searched(self):
+        code = [0x24020000 + i if i % 9 else 0x0C040000 + i for i in range(200)] + [i * 0x01010101 & 0xFFFFFF for i in range(1, 99)] + [entries.RETURN, 0]
+        place = 0x100000 + 210 * 4
+        elf = self.program(code)
+        self.assertEqual(entries.code(elf), (0x100000, tuple(code)))
+        mark = entries.sums(code)[210]
+        with tempfile.TemporaryDirectory() as temp:
+            listed, marks = Path(temp) / f"{hashlib.sha256(elf).hexdigest()[:12]}.entries.txt", Path(temp) / "marks"
+            listed.write_text(f"{place:x}\n")
+            marks.write_text(f"{place:x} {mark}\n{place:x} 000000000000\n")
+            with mock.patch.object(entries, "KNOWN", {entries.digest(code): ("1.01", listed, True)}), mock.patch.object(entries, "MARKS", marks):
+                self.assertEqual(entries.find(elf)[:2], ([place], True))
+                self.assertNotIn("translation", entries.find(elf)[2])
+                places, complete, note = entries.find(self.program(code, b"TEXT"))  # the same code with other texts
+                self.assertEqual((places, complete), ([place], True))
+                self.assertIn("as by a translation", note)
+                places, complete, note = entries.find(self.program([0, 0, 0, *code]))  # everything moved
+                self.assertEqual((places, complete), ([place + 12], False))
+                self.assertIn("1 of 2 places", note)
+                self.assertEqual(entries.find(b"\x7fELF" + bytes(100))[:2], ([], False))
+
+    def test_the_lists_belong_together(self):
+        marks = [line.split() for line in entries.MARKS.read_text().splitlines()]
+        self.assertTrue(all(re.fullmatch("[0-9a-f]{12}", mark) for _, mark in marks))
+        places = {place for place, _ in marks}
+        for version, listed, _ in entries.KNOWN.values():
+            lines = listed.read_text().split()
+            self.assertEqual(lines, [f"{x:x}" for x in sorted({int(line, 16) for line in lines})])
+            if version == "1.01":
+                self.assertLessEqual(set(lines), places)
+
+    def test_only_a_build_of_little_played_code_translates_while_the_game_runs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp)
+            self.assertEqual(desktop.environment(slot, "clang++")["PS2_EE_LIVE"], "0")
+            (slot / "game").mkdir()
+            (slot / desktop.LIVE).write_text("")
+            self.assertEqual(desktop.environment(slot, "clang++")["PS2_EE_LIVE"], str(slot / "ee"))
 
 
 class Player(unittest.TestCase):

@@ -6,8 +6,10 @@ from pathlib import Path
 import re
 import struct
 
-EDITIONS = {"SLPM-65268": "--ntsc"}  # serial of each known edition -> video option for the runner
-PROGRAM = "af2ae3185348cd6824f4f18e1c292f7a7cd51419e9ca897a2796799bb100f2c9"  # its boot program, version 1.01
+# Serial of each edition of this game -> video option for the runner. SLPM-65268 exists as version 1.01 and 2.00. No disc with one of the other
+# serials was at hand; tools/entries.py finds out which program it holds.
+EDITIONS = {"SLPM-65268": "--ntsc", "SLPM-74420": "--ntsc", "SLPM-68509": "--ntsc", "SCAJ-25008": "--ntsc"}
+ORIGINAL = "af2ae3185348cd6824f4f18e1c292f7a7cd51419e9ca897a2796799bb100f2c9"  # the boot program of version 1.01
 
 
 class Iso:
@@ -113,12 +115,14 @@ def identify(iso):
     return serial, program, data, fields
 
 
-def known(program, serial="another disc", version="not named"):
-    """The list of code addresses belongs to one version of the program."""
-    found = hashlib.sha256(program).hexdigest()
-    if found != PROGRAM:
-        raise ValueError("This is another version of the game, or its program was changed, for example by a translation. "
-                         f"Found {serial}, version {version}, program {found[:12]}; only the original version 1.01, program {PROGRAM[:12]}, is supported")
+def quick_folder(iso, elf):
+    """Where the quick saves lie, below the player's folder. A quick save holds the whole memory with the game's code, and the places of the disc's
+    files, so one of another version or of a translated disc must not be loaded. The original version 1.01 keeps the place it always had."""
+    key = hashlib.sha256(elf)
+    if key.hexdigest() == ORIGINAL:
+        return "."
+    key.update(repr(sorted(iso.files.items())).encode())
+    return f"quick-{key.hexdigest()[:8]}"
 
 
 def prepare(iso, game):

@@ -3,7 +3,7 @@
 ## Building with ps2nr
 
 This checkout uses [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr)
-at `66b45270e204a3ab83f134ead6c286b1915c12f9`. Clone it beside this repository or set
+at `fd98b75f94fbc606dd4e80458d8daa487cb9301f`. Clone it beside this repository or set
 `PIPEKNIGHT_PS2_SOURCE` to the checkout. Setup exports the game profile and verifies its
 SHA-256 offline. `patches/` records the original changes; the ps2nr profile replaces
 that patch series. The migration is still undergoing gameplay and platform checks.
@@ -15,7 +15,7 @@ for the MIT runtime and adaptations (see `LICENSE` and `patches/LICENSE`).
 
 
 An independent port of *Initial D: Special Stage* (頭文字D Special Stage, SEGA, 2003) for PlayStation 2. It compiles the game on your
-computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65268`, version 1.01, only. The game's menus
+computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65268`, versions 1.01 and 2.00, also with a translation on it. The game's menus
 and story are in Japanese.
 
 **Early version.** A player has driven races in Legend of the Streets, story and time attack on Windows 11. On Linux a test program has won
@@ -26,7 +26,7 @@ No game data is included: no game code, sound or BIOS files, and no artwork exce
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.0; [its notes](docs/RELEASE-1.0.0.md) say what changed.
+Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.1; [its notes](docs/RELEASE-1.0.1.md) say what changed.
 
 | System | File | Needed first |
 | --- | --- | --- |

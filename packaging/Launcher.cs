@@ -35,6 +35,9 @@ class Launcher {
     [DllImport("kernel32.dll")]
     static extern bool FreeConsole();
 
+    static string serial;  // of the disc that WrongDisc() accepted
+    static string report = "";  // which disc it refused, for the log
+
     // A quick look before anything is downloaded; tools/disc.py does the full check. Returns null for the right disc.
     static string WrongDisc(string path) {
         int[,] layouts = {{2048, 0}};
@@ -49,21 +52,41 @@ class Launcher {
                 };
                 string volume = read(16);
                 if (volume.Length < 6 || volume.Substring(1, 5) != "CD001") continue;
-                // The root directory says where SYSTEM.CNF is. The directory's size need not be whole sectors. From the Battle Gear 3 port, df2c7df.
-                int root = BitConverter.ToInt32(sector, 158), size = BitConverter.ToInt32(sector, 166), config = -1;
-                for (int part = 0; part < Math.Min((size + 2047) / 2048, 64) && config < 0; ++part) {
-                    read(root + part);
-                    for (int at = 0; at + 33 < sector.Length && sector[at] > 33 && at + sector[at] <= sector.Length; at += sector[at])
-                        if (sector[at + 32] >= 10 && at + 43 <= sector.Length &&
-                            Encoding.ASCII.GetString(sector, at + 33, 10).ToUpperInvariant() == "SYSTEM.CNF") config = BitConverter.ToInt32(sector, at + 2);
-                }
+                // The root directory says where a file is. The directory's size need not be whole sectors. From the Battle Gear 3 port, df2c7df.
+                int root = BitConverter.ToInt32(sector, 158), size = BitConverter.ToInt32(sector, 166);
+                Func<string, int[]> find = name => {
+                    for (int part = 0; part < Math.Min((size + 2047) / 2048, 64); ++part) {
+                        read(root + part);
+                        for (int at = 0; at + 33 < sector.Length && sector[at] > 33 && at + sector[at] <= sector.Length; at += sector[at])
+                            if (sector[at + 32] >= name.Length && at + 33 + name.Length <= sector.Length &&
+                                Encoding.ASCII.GetString(sector, at + 33, name.Length).ToUpperInvariant() == name)
+                                return new[] {BitConverter.ToInt32(sector, at + 2), BitConverter.ToInt32(sector, at + 10)};
+                    }
+                    return new[] {-1, 0};
+                };
+                int config = find("SYSTEM.CNF")[0];
                 if (config <= 0) return "This image has no SYSTEM.CNF, so it is not a complete PlayStation 2 game disc.";
                 string start = read(config);
-                if (Regex.IsMatch(start, @"BOOT2\s*=\s*cdrom0:\\?SLPM_652\.68", RegexOptions.IgnoreCase)) return null;
+                Match game = Regex.Match(start, @"BOOT2\s*=\s*cdrom0:\\?(SLPM_652\.68|SLPM_744\.20|SLPM_685\.09|SCAJ_250\.08)", RegexOptions.IgnoreCase);
+                if (game.Success) {
+                    serial = game.Groups[1].Value.ToUpperInvariant().Replace("_", "-").Replace(".", "");
+                    return null;
+                }
                 // Name what is there: a report with this line tells which disc it was.
                 Match boot = Regex.Match(start, @"BOOT2\s*=\s*([\x21-\x7e]{1,60})"), version = Regex.Match(start, @"VER\s*=\s*([\x21-\x7e]{1,20})");
+                report = "Disc report: " + file.Length + " bytes, volume " + Encoding.ASCII.GetString(Encoding.ASCII.GetBytes(volume.Substring(40, 32))).Trim();
+                int[] program = boot.Success ? find(Regex.Replace(boot.Groups[1].Value, @"^cdrom0:[\\/]*|;.*$", "", RegexOptions.IgnoreCase).ToUpperInvariant()) : new[] {-1, 0};
+                if (program[0] > 0 && program[1] > 0 && program[1] < 64 << 20) {
+                    var data = new byte[program[1]];
+                    for (int done = 0; done < data.Length; done += 2048) {
+                        if (read(program[0] + done / 2048) == "") break;
+                        Array.Copy(sector, 0, data, done, Math.Min(2048, data.Length - done));
+                    }
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                        report += ", program " + data.Length + " bytes, SHA-256 " + BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+                }
                 return "This disc starts " + (boot.Success ? boot.Groups[1].Value : "no PlayStation 2 program") + ", version " +
-                    (version.Success ? version.Groups[1].Value : "not named") + ". Expected Initial D: Special Stage, Japan, SLPM-65268: cdrom0:\\SLPM_652.68;1, version 1.01.";
+                    (version.Success ? version.Groups[1].Value : "not named") + ". Expected Initial D: Special Stage, Japan, SLPM-65268, version 1.01 or 2.00.";
             }
         }
         return "This file is not a PlayStation 2 disc image (.iso).";
@@ -177,11 +200,17 @@ class Launcher {
             if (disc == null) throw new ArgumentException("Expected --disc IMAGE");
             string wrong = WrongDisc(disc);
             if (wrong != null) {
-                if (args.Contains("--prepare")) Console.WriteLine("wrong-input game " + wrong);  // RecompLauncher asks again
+                if (report != "") Console.WriteLine(report);
+                if (args.Contains("--prepare")) {
+                    Console.WriteLine("wrong-input game " + wrong);  // RecompLauncher asks again
+                    string logs = Path.Combine(data, "logs");
+                    Directory.CreateDirectory(logs);
+                    File.WriteAllText(Path.Combine(logs, DateTime.Now.ToString("'setup-'yyyyMMdd-HHmmss'.log'")), report + "\r\n" + wrong + "\r\n");
+                }
                 throw new InvalidDataException(wrong);
             }
             if (args.Contains("--inspect-disc")) {
-                Console.WriteLine("SLPM-65268");
+                Console.WriteLine(serial);
                 return 0;
             }
             if (interactive) {
