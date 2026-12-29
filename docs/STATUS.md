@@ -139,7 +139,7 @@ The player's setup, the packages and their checks follow the pattern of my other
   * *The start program of 1.0.1*, compiled from its source: started for the game with a console of its own, it hands on an input that Windows refuses with error 50; with an input number that belongs to nothing, error 6. The new one hands on a usable input in all four ways of starting it.
   * *The tools*: with such an input, the check of the compiler, the choice of the processor type, the vector programs, the graphics card step and the start of the game all fail in 1.0.1 and all work now. Both tests run with every build of the packages.
   * Not tried: the whole way from RecompLauncher into the game on such a computer.
-* **The finished files of 1.0.2**, built from `fc488c9` and tried on the Linux server on 29 December 2026:
+* **The published files of 1.0.2** ([release](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v1.0.2) of 29 December 2026, built from `fc488c9`), tried on the Linux server before the release:
   * *Packages*: all of them hold the same sources, and only the expected files differ from 1.0.1. The EXE under Wine accepts a disc of each version and refuses another game.
   * *Setup*: the original in an empty folder (414 seconds, 138 vector programs), every setting of the launcher, and the restored 2.00 program. The update over 1.0.1 left the memory card, the keys and the quick save byte for byte the same.
   * *Drives*: 575 pictures are the same as with 1.0.1, from story stage 2, the old quick save, a time attack in rain, story stage 3 on version 2.00 and the stage list. No vector program was compiled late.
