@@ -256,6 +256,53 @@ class Player(unittest.TestCase):
                 self.assertIn("The setup goes on", out.getvalue())
                 self.assertEqual([f.name for f in (Path(temp) / "vu").iterdir()], ["finished.so"])
 
+    def test_every_part_of_the_build_shows_progress(self):
+        """Also the small translator, and a build that has only a few steps left after an interruption."""
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            desktop.follow(["[1/2] Building CXX object a.o\n", "[2/2] Linking eerecomp\n", "80 units, 5 unsupported-instruction stops\n", "[1/300] b\n", "[3/300] b\n", "[300/300] b\n"])
+            desktop.follow(["[1/1] Linking eerecomp\n", "80 units, 5 unsupported-instruction stops\n", "[1/4] b\n", "a warning\n", "[4/4] b\n"])
+        self.assertEqual(said.getvalue().splitlines(), [
+            "progress 0.04 Building the translator, 1 of 2", "progress 0.05 Building the translator, 2 of 2", "80 units, 5 unsupported-instruction stops",
+            "progress 0.06 Compiling the game, 3 of 300", "progress 0.73 Compiling the game, 300 of 300",
+            "progress 0.05 Building the translator, 1 of 1", "80 units, 5 unsupported-instruction stops", "progress 0.22 Compiling the game, 1 of 4", "a warning",
+            "progress 0.73 Compiling the game, 4 of 4"])
+
+        self.assertIn("unsupported-instruction stops\", flush=True)", (ROOT / "tools/build.py").read_text())  # held back, it would come after the last step
+
+    def test_the_setup_shows_how_many_vector_programs_are_done(self):
+        """A stand-in for the runner compiles two files, makes a library of them and goes on with the next one."""
+        runner = """if True:
+            import pathlib, shutil, sys, time
+            work = pathlib.Path(sys.argv[1]) / "vu/work-1/src"
+            if sys.argv[sys.argv.index("--frames") + 1] == "1":
+                print("[vu-live +0.0s] loaded 5 compiled vector programs from 2 files in vu")
+                print("[ee] stopped after 1 frames, 5 cycles: frame limit reached")
+                raise SystemExit
+            def make(name, programs):
+                (work / f"vu1_{name}.cpp").write_text("void vu1_x(Vu0Regs &r, std::uint8_t *mem) {\\n}\\n" * programs)
+                (work / f"vu1_{name}.o").write_text("")
+                time.sleep(2.2)
+            work.mkdir(parents=True)
+            make("000", 2)
+            make("001", 1)
+            shutil.rmtree(work.parent)
+            print("[vu-live +9.1s] 4 new vector programs compiled in 9.0 s (3 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in", flush=True)
+            work.mkdir(parents=True)
+            make("000", 2)
+            shutil.rmtree(work.parent)
+            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in")
+            print(f"[ee] stopped after {sys.argv[sys.argv.index('--frames') + 1]} frames, 5 cycles: frame limit reached")
+            """
+        images = [(f"0_{n:04X}.bin", b"") for n in range(6)]
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner, temp], "clang++", b"")
+        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.82", "2 of 6"), ("0.86", "3 of 6"), ("0.93", "5 of 6")])
+        self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
+
+    def test_a_program_that_never_ends_is_stopped(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, subprocess.DEVNULL, lambda: None, timeout=1)
+
     def test_the_setup_counts_the_vector_programs_that_were_made(self):
         """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
         runner = ("import sys; n = sys.argv[sys.argv.index('--frames') + 1]; "
