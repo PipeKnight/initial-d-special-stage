@@ -23,6 +23,7 @@ import disc as discs
 import disc_report
 import entries
 import linux_tools
+import together
 import vectors
 
 TITLE = "Initial D: Special Stage"
@@ -32,13 +33,19 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # From power-on without a card into an arcade race. It starts the few vector programs that tools/vectors.py cannot find in the boot
 # program; docs/STATUS.md has the count. tests/prepare-night.route asks for no other.
 ROUTES = {"prepare-rain": 7900}
-QUIET = 5  # seconds without news before the setup says how far the unseen race is
+QUIET = 5  # seconds without news before the setup says how far a long step is
 RUNNER = "build/ps2run" + EXE
+PLAYING = "playing"  # lies beside setup.lock while the game is played
+ALREADY = "The game is already running. Close it before you start it again."
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 LIVE = "game/live.txt"  # in a build whose program was not played enough to know every place where code begins; see tools/entries.py
 
 
 class WrongDisc(ValueError):
+    pass
+
+
+class Running(RuntimeError):
     pass
 
 
@@ -55,27 +62,53 @@ def digest(path):
     return value.hexdigest()
 
 
-@contextmanager
-def locked(folder):
-    """One setup at a time; a second start waits for the first."""
-    folder.mkdir(parents=True, exist_ok=True)
-    with (folder / "setup.lock").open("a+b") as handle:
+def taken(handle):
+    try:
         if os.name == "nt":
             import msvcrt
-            deadline = time.monotonic() + 1800
-            while True:
-                try:
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                    break
-                except OSError:
-                    if time.monotonic() > deadline:
-                        raise RuntimeError("Another setup is still running")
-                    time.sleep(0.5)
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
         else:
             import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX)
-        yield
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
+
+
+@contextmanager
+def locked(folder):
+    """One setup at a time; a second start waits for it. The game that is played afterwards keeps the lock, because the next setup removes old
+    builds. A second start would wait for its end with nothing on the screen, so it is refused."""
+    folder.mkdir(parents=True, exist_ok=True)
+    playing, end, said = folder / PLAYING, time.monotonic() + 1800, False
+    with (folder / "setup.lock").open("a+b") as handle:
+        while not taken(handle):
+            if playing.exists():
+                raise Running(ALREADY)
+            if time.monotonic() > end:
+                raise RuntimeError("Another setup is still running")
+            if not said:
+                said = True
+                progress(0, "Another setup is still running; waiting for it")
+            time.sleep(0.5)
+        playing.unlink(missing_ok=True)  # left by a start that was ended by force
+        try:
+            yield
+        finally:
+            playing.unlink(missing_ok=True)
+
+
+def card_in_use(card):
+    """Whether a game still runs whose start program is gone. It holds a lock beside its memory card, and a second game would get no card and could
+    not save. After my TOCA ports (8f30352)."""
+    try:
+        with open(f"{card}.lock", "r+b") as file:  # one that a crash left behind can be opened and locked
+            return os.name != "nt" and not taken(file)
+    except FileNotFoundError:
+        return False
+    except PermissionError:
+        return os.name == "nt"
 
 
 class Log:
@@ -157,22 +190,19 @@ def environment(slot, compiler, api="auto"):
 
 
 def watch(command, env, stream, look, timeout=3600):
-    """subprocess.run(check=True) that calls look() once a second while the program runs."""
-    with subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT) as child:
-        try:
-            end = time.monotonic() + timeout
-            while child.poll() is None:
-                look()
-                try:
-                    child.wait(1)
-                except subprocess.TimeoutExpired:
-                    if time.monotonic() > end:
-                        raise
-        except BaseException:
-            child.kill()
-            raise
-    if child.returncode:
-        raise subprocess.CalledProcessError(child.returncode, command)
+    """together.run() that calls look() once a second while the program runs."""
+    with together.started(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as part:
+        end = time.monotonic() + timeout
+        while True:
+            try:
+                status = part.wait(1)
+                break
+            except subprocess.TimeoutExpired:
+                if time.monotonic() > end:
+                    raise
+            look()
+    if status:
+        raise subprocess.CalledProcessError(status, command[0])
 
 
 def programs_made(vu, text, known):
@@ -182,7 +212,7 @@ def programs_made(vu, text, known):
     for file in vu.glob("work-*/src/vu1_*.o"):
         try:
             if file not in known:
-                known[file] = file.with_suffix(".cpp").read_text(errors="replace").count("(Vu0Regs &r, std::uint8_t *mem) {\n")
+                known[file] = len(re.findall(r"^void \w+\(Vu0Regs &r, std::uint8_t \*mem\) \{$", file.with_suffix(".cpp").read_text(errors="replace"), re.M))
             made += known[file]
         except OSError:  # the library is finished and its folder just goes away
             pass
@@ -276,10 +306,17 @@ def warm_card(slot, command, compiler, api="auto"):
     if sys.platform == "darwin":
         env["PS2_SDL_RENDERER"] = "1"  # SDL has no Metal window without a screen; the card's programs are made all the same
     log = slot / "warm-card.log"
+    start = news = time.monotonic()
+
+    def look():  # the driver says nothing about how far it is
+        nonlocal news
+        if time.monotonic() - news >= 3 * QUIET:
+            news = time.monotonic()
+            progress(0.99, f"Preparing the graphics card, {news - start:.0f} seconds so far")
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
-            subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                            "--frames", "2"], env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
+            watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
+                   "--frames", "2"], env, stream, look, timeout=180)
         text = log.read_text(errors="replace")
         if "using the software renderer" in text:
             wanted = "Metal" if sys.platform == "darwin" else "Direct3D 12 or Vulkan" if os.name == "nt" else "Vulkan"
@@ -311,9 +348,9 @@ def slot_for(base, elf):
 def follow(lines):
     """Pass on what the build says and turn its steps into progress: first the translator, a minute or more on a slow computer, then the game.
     A build that goes on after an interruption has only a few steps left, so their number does not tell the two apart."""
-    translated, shown = False, 0.0
+    translated, shown, news = False, 0.0, time.monotonic()
     for line in lines:
-        step = re.match(r"\[(\d+)/(\d+)\] ", line)
+        step = re.match(r"\[([1-9]\d*)/(\d+)\] ", line)
         if not step:
             print(line, end="", flush=True)
             translated = translated or re.match(r"\d+ units, ", line) is not None
@@ -321,8 +358,8 @@ def follow(lines):
         done, count = map(int, step.groups())
         if not translated:
             progress(0.04 + 0.01 * done / count, f"Building the translator, {done} of {count}")
-        elif done / count >= shown + 0.01:
-            shown = done / count
+        elif done / count >= shown + 0.01 or time.monotonic() - news >= QUIET:
+            shown, news = max(shown, done / count), time.monotonic()
             progress(0.05 + 0.68 * shown, f"Compiling the game, {done} of {count}")
 
 
@@ -362,10 +399,11 @@ def setup(args):
     else:
         (slot / LIVE).write_text("Code that the list of this version lacks is translated while the game runs\n")
     progress(0.04, "Translating the game")
-    with subprocess.Popen([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
-                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    with together.started([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
+                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         follow(build.stdout)
+        build.wait()  # its output ends a moment before it does; leaving the block then would end it by force
     if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
@@ -404,6 +442,8 @@ def play(args, slot, info, image, compiler):
     command = [*runner_command(slot, info, image), "--game-dir", str(data), "--quick-dir", str(quick),
                "--fullscreen" if args.fullscreen else "--window"]
     if not args.no_card:
+        if card_in_use(data / CARD):
+            raise Running(ALREADY)
         command += ["--memcard", str(data / CARD)]
     if args.frames:
         command += ["--frames", str(args.frames), "--no-record"]
@@ -454,6 +494,7 @@ def main():
             with Log(args.data_dir / "logs" / time.strftime("setup-%Y%m%d-%H%M%S.log")):
                 ready = setup(args)
         if not args.prepare:
+            (args.setup_dir / PLAYING).touch()
             play(args, *ready)
 
 
@@ -464,5 +505,8 @@ if __name__ == "__main__":
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)
         sys.exit(f"{TITLE}: Error: {error}")
+    except Running as error:
+        print(f"{TITLE}: {error}", file=sys.stderr)
+        sys.exit(3)  # AppRun and the EXE say it in a window
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"{TITLE}: Error: {error}")

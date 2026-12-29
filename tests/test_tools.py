@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 import zipfile
@@ -377,6 +378,74 @@ class Player(unittest.TestCase):
         self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.79", "2 of 6"), ("0.81", "3 of 6"), ("0.84", "5 of 6")])
         self.assertEqual(re.findall(r"progress ([\d.]+) Playing the start of a race unseen, picture (\d+ of \d+)", said.getvalue()), [("0.84", "50 of 7900"), ("0.84", "200 of 7900"), ("0.95", "7800 of 7900")])
         self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
+
+    def test_no_part_of_the_setup_outlives_it(self):
+        part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);print('up',flush=True);time.sleep(60)"
+        setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together;together.run([sys.executable,'-c',{part!r}])"
+        with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"up")
+            process.kill()  # nothing in the setup can answer to this
+            start = time.monotonic()
+            process.stdout.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+        setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\nwith together.started([sys.executable,'-c','raise SystemExit(5)']) as p: p.wait()\nsys.exit(p.returncode+2)"
+        self.assertEqual(subprocess.run([sys.executable, "-c", setup]).returncode, 7)
+
+    def test_a_part_that_ends_by_the_broken_pipe_leaves_nothing_either(self):
+        part = ("import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True,stdout=subprocess.DEVNULL)\n"
+                "while True: print('line',flush=True);time.sleep(0.01)")  # as Ninja with a compiler of its own process group
+        setup = (f"import subprocess,sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\n"
+                 f"with together.started([sys.executable,'-c',{part!r}],stdout=subprocess.PIPE) as p:\n for line in p.stdout: print('up',flush=True)")
+        with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"up")
+            process.kill()
+            start = time.monotonic()
+            process.stderr.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_second_start_is_refused_while_the_game_runs(self):
+        hold = (f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nfolder=pathlib.Path(sys.argv[1])\n"
+                "with desktop.locked(folder):\n if sys.argv[2]=='plays': (folder/desktop.PLAYING).touch()\n print('up',flush=True);sys.stdin.read()")
+        with tempfile.TemporaryDirectory() as temp:
+            disc, folder = Path(temp) / "disc.iso", Path(temp) / "cache/setup"
+            disc.write_bytes(b"".join(sectors()))
+            start = [sys.executable, "-B", ROOT / "tools/desktop.py", "--disc", disc, "--data-dir", temp]
+            for mode in ("--direct", "--prepare"):
+                with self.subTest(mode), subprocess.Popen([sys.executable, "-B", "-c", hold, folder, "plays"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as game:
+                    self.assertEqual(game.stdout.readline().strip(), b"up")
+                    second = subprocess.run([*start, mode], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+                    self.assertEqual((second.returncode, second.stderr.strip()), (3, f"{desktop.TITLE}: {desktop.ALREADY}"))
+                    game.stdin.close()
+            (folder / desktop.PLAYING).touch()  # a start that was ended by force leaves it behind
+            second = subprocess.run([*start, "--direct"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+            self.assertIn("The game is not prepared yet", second.stderr)
+            with subprocess.Popen([sys.executable, "-B", "-c", hold, folder, "sets up"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as other:
+                self.assertEqual(other.stdout.readline().strip(), b"up")
+                waits = subprocess.Popen([*start, "--direct"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                self.assertEqual(waits.stdout.readline().strip(), "progress 0.00 Another setup is still running; waiting for it")
+                other.stdin.close()
+                self.assertIn("The game is not prepared yet", waits.communicate(timeout=60)[1])
+
+    def test_a_game_without_its_start_program_keeps_its_card(self):
+        with tempfile.TemporaryDirectory() as temp:
+            card = Path(temp) / desktop.CARD
+            self.assertFalse(desktop.card_in_use(card))
+            Path(f"{card}.lock").touch()  # a crash left it behind
+            self.assertFalse(desktop.card_in_use(card))
+            if os.name == "nt":  # what Windows says while the game holds the file
+                with mock.patch("builtins.open", side_effect=PermissionError(13, "Permission denied")):
+                    self.assertTrue(desktop.card_in_use(card))
+            else:
+                import fcntl
+                with open(f"{card}.lock", "w") as game:
+                    fcntl.flock(game, fcntl.LOCK_EX)
+                    self.assertTrue(desktop.card_in_use(card))
+                self.assertFalse(desktop.card_in_use(card))
+
+    def test_a_slow_build_says_every_step(self):
+        with contextlib.redirect_stdout(io.StringIO()) as said, mock.patch.object(desktop, "QUIET", 0):
+            desktop.follow(["80 units, 5 unsupported-instruction stops\n", *(f"[{n}/900] b\n" for n in (1, 2, 3))])
+        self.assertEqual(re.findall(r"game, (\d) of 900", said.getvalue()), ["1", "2", "3"])
 
     def test_a_program_that_never_ends_is_stopped(self):
         with self.assertRaises(subprocess.TimeoutExpired):
