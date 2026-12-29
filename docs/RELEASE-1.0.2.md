@@ -1,5 +1,3 @@
-On Windows, if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first manual switch to a different scale can take longer. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
-
 **On Windows, 1.0.1 may not start from RecompLauncher** and say "[WinError 50] The request is not supported", although the setup has finished. The mistake was in my own start program. I'm sorry! If you play on Windows, please take this version.
 
 ### What it is
@@ -9,6 +7,7 @@ Initial D: Special Stage (頭文字D Special Stage, SEGA, 2003) for PlayStation 
 ### New since 1.0.1
 
 - **Windows:** the game starts from RecompLauncher again, also where it said "[WinError 50] The request is not supported" or "[WinError 6] The handle is invalid".
+- **Windows with the older shader compiler (FXC):** the first start no longer prepares the shaders of resolutions that you don't use. The first time you choose another resolution under F1 can take longer instead. Auto goes back to 1x as fast as before, and nothing changes with DXC, Vulkan or Metal.
 - **Less stutter:** the setup now prepares every program for the console's vector unit that it finds in the game, 138 instead of 48. In 1.0.1 one was still missing, for example in time attack with the Subaru in rain. On a slow computer this part of the setup can take longer than before.
 - **The setup shows progress in every long step.** On slow computers it could stand still for minutes and look like a hang.
 - **A disc image that was cut off is refused**, and the message says which file is missing.
