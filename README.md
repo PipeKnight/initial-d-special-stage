@@ -3,7 +3,7 @@
 ## Building with ps2nr
 
 This checkout uses [PipeKnight/ps2nr](https://github.com/PipeKnight/ps2nr)
-at `fd98b75f94fbc606dd4e80458d8daa487cb9301f`. Clone it beside this repository or set
+at `4814ac0986bfa44f2387a50639f03c59c9d61b11`. Clone it beside this repository or set
 `PIPEKNIGHT_PS2_SOURCE` to the checkout. Setup exports the game profile and verifies its
 SHA-256 offline. `patches/` records the original changes; the ps2nr profile replaces
 that patch series. The migration is still undergoing gameplay and platform checks.
@@ -47,8 +47,8 @@ gh attestation verify InitialDSpecialStage-Windows-x64.exe --repo PipeKnight/ini
 
 ## Playing
 
-Start it and choose your disc image. The first start builds the game and then plays the beginning of two races unseen, so that nothing has
-to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
+Start it and choose your disc image. The first start builds the game, compiles the vector programs that it finds in it and plays the beginning of
+a race unseen, so that nothing has to be compiled during play. That takes several minutes and about 270 MB, on Windows about 1 GB more for the build tools. A Linux system
 without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the data folder; they take
 1.5 GB there and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
 `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
@@ -84,9 +84,11 @@ outside Git.
 ## Credits
 
 The runtime is [ps2nr](https://github.com/PipeKnight/ps2nr), adapted from ps2-native-recomp by exoteric33 and the changes in
-[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
+[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision; those whose names begin with
+`upstream-` name their authors and commits. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
-documented this game's extra vector programs. MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
+documented this game's extra vector programs. `tools/vectors.py` is shared with my other ports. João Alano found and corrected the
+fault with cancelled alarms and found the one with cut disc images in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp). MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
 
 The button layouts of controllers that SDL does not know come from the community's
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the

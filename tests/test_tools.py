@@ -77,6 +77,20 @@ class Discs(unittest.TestCase):
         short.stream.close()
 
 
+    def test_a_cut_image_is_refused_and_a_trimmed_one_is_not(self):
+        whole = sectors()
+        whole[18] = (whole[18].rstrip(b"\0") + record(b"FILM.DAT;1", 21, 5000)).ljust(2048, b"\0")
+        whole += [b"\x01" * 2048] * 3
+        for name, data in (("whole.iso", whole), ("padded.iso", whole + [bytes(2048)] * 9)):
+            source = self.image(name, data)
+            self.assertEqual(disc.identify(source)[0], "SLPM-65268")
+            source.stream.close()
+        source = self.image("cut.iso", whole[:-1])
+        with self.assertRaisesRegex(ValueError, "incomplete.*FILM.DAT"):
+            disc.identify(source)
+        source.stream.close()
+
+
 class QuickSaves(unittest.TestCase):
     def test_every_other_disc_has_its_own_folder(self):
         one, moved = mock.Mock(files={"/A;1": (300, 5)}), mock.Mock(files={"/A;1": (301, 5)})
@@ -236,11 +250,51 @@ class Player(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"]):
                 (Path(temp) / "vu").mkdir(exist_ok=True)
-                (Path(temp) / "vu/half.so").write_text("half")
+                (Path(temp) / "vu/finished.so").write_text("finished")
                 with contextlib.redirect_stdout(io.StringIO()) as out:
-                    self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++"))
+                    self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++", b""))
                 self.assertIn("The setup goes on", out.getvalue())
-                self.assertEqual(list((Path(temp) / "vu").iterdir()), [])
+                self.assertEqual([f.name for f in (Path(temp) / "vu").iterdir()], ["finished.so"])
+
+    def test_the_setup_counts_the_vector_programs_that_were_made(self):
+        """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
+        runner = ("import sys; n = sys.argv[sys.argv.index('--frames') + 1]; "
+                  "print('[vu-live +0.0s] loaded %d compiled vector programs from 2 files in vu' if n == '1' else "
+                  "'[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (22 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\\n"
+                  "[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in'); "
+                  "print(f'[ee] stopped after {n} frames, 5 cycles: frame limit reached')")
+        for loaded, right in ((24, True), (26, False), (22, False)):
+            with self.subTest(loaded), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(desktop.prepare_programs(Path(temp), [sys.executable, "-c", runner % loaded], "clang++", b""), right)
+                self.assertIn("24 vector programs ready; 2 places left out" if right else
+                              f"24 vector programs were compiled, but the next start loaded {loaded}", said.getvalue())
+
+    def test_the_package_holds_every_tool_that_the_setup_loads(self):
+        import package
+        with tempfile.TemporaryDirectory() as temp:
+            for name in package.TOOLS:
+                (Path(temp) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(temp) / name).write_bytes((ROOT / name).read_bytes())
+            tools = str(Path(temp) / "tools")
+            subprocess.run([sys.executable, "-B", "-c", "import desktop, build"], cwd=tools, env={**os.environ, "PYTHONPATH": tools}, check=True)
+
+    def test_vector_programs_are_found_in_the_boot_program(self):
+        import vectors
+        idle, end, jump, call, back, branch = (struct.pack("<II", low, 0x2FF | up) for low, up in (
+            (0x8000033C, 0), (0x8000033C, 1 << 30), (0x20 << 25, 0), (0x21 << 25, 0), (0x24 << 25, 0), (0x28 << 25, 0)))
+        number = struct.pack("<II", 0x21 << 25, 0x2FF | 1 << 31)  # the lower half is a number, not a call
+        code = bytearray(idle * 300)
+        for place, one in ((2, end), (10, jump), (20, call), (30, back), (40, branch), (50, number), (299, end)):
+            code[place * 8:place * 8 + 8] = one
+        first = struct.pack("<I", 0x4A000000) + code[:2048] + bytes(4)  # 256 instructions at most in one command
+        second = struct.pack("<I", 0x4A000000 | 44 << 16 | 256) + code[2048:]
+        noise = struct.pack("<I", 0x4A000000 | 4 << 16) + bytes(range(1, 33))  # looks like a command, but holds no code
+        program = bytes(4) + first + second + bytes(4) + noise + bytes(64)
+        self.assertEqual(list(vectors.modules(program)), [(0, bytes(code))])
+        found = dict(vectors.images(program))
+        self.assertEqual(sorted(found), ["0_0000.bin", "0_0020.bin", "0_0060.bin", "0_00B0.bin", "0_0100.bin"])
+        self.assertEqual(set(found.values()), {bytes(code).ljust(16384, b"\0")})
+        self.assertEqual(list(vectors.images(b"")), [])
 
     def test_choices_keep_their_places(self):
         # RecompLauncher remembers the position of a choice, not its name. Names may change; the order may not, and new choices go to the end.

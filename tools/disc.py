@@ -112,7 +112,17 @@ def identify(iso):
     data = iso.read(f"/{program};1")
     if data[:4] != b"\x7fELF":
         raise ValueError(f"{program} is not a program")
+    complete(iso)
     return serial, program, data, fields
+
+
+def complete(iso):
+    """A copy that was cut off still starts, and the game waits for ever for the first file behind its end. The size that the disc states is no
+    measure: a good copy may leave out the empty sectors at its end."""
+    needed, name = max((start + (size + 2047) // 2048, name) for name, (start, size) in iso.files.items() if size)
+    if needed > iso.length // 2048:
+        raise ValueError(f"This disc image is incomplete: it ends after {iso.length / 1e6:.0f} MB, but {name} reaches to {needed * 2048 / 1e6:.0f} MB. "
+                         "Copy the disc or the image again")
 
 
 def quick_folder(iso, elf):
