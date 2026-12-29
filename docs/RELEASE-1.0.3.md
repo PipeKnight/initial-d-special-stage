@@ -9,7 +9,7 @@ Initial D: Special Stage (頭文字D Special Stage, SEGA, 2003) for PlayStation 
 - **Starting the game twice:** the second start now says that the game is already running. Before, it waited with nothing on the screen until you closed the first one, and looked like a game that doesn't start.
 - **Closing the setup in the middle** no longer leaves compilers running in the background. The next setup goes on where it stopped.
 - **The setup shows what it is doing** in the last long step too, and every slow step of the compiler appears by itself.
-- **A little less work for the processor:** 3 to 6 % in the four races I counted. Pictures can differ from 1.0.2 in single dots, which you won't see while playing.
+- **A little less work for the processor:** 3 to 6 % in the four races I counted, drawing not included. Pictures can differ from 1.0.2 in single dots, which you won't see while playing.
 
 If you come from 1.0.1 or earlier: since [1.0.2](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v1.0.2) the game starts on Windows from RecompLauncher again where it said "[WinError 50] The request is not supported".
 
@@ -43,7 +43,7 @@ The quick menu holds quick saves, picture, resolution, keys and quit. For analog
 **I have not played this version by hand.** A player drove races in Legend of the Streets, story and time attack with 0.1.1 on Windows 11 and said it ran fine, except for the controller. Test programs did the rest on a Linux server, without a real screen:
 
 - **Starting twice and closing the setup:** with the real game on Linux. On Windows 11 only with made-up programs.
-- **Less work for the processor:** nine whole drives on each of three processor types (AVX2, SSE4.1 and SSE2). All three give the same pictures and exactly the same sound. Against 1.0.1, 258 of 391 pictures differ in single dots, and nothing is missing or in another place.
+- **Less work for the processor:** nine whole drives on each of three processor types (AVX2, SSE4.1 and SSE2). All three give the same pictures and exactly the same sound. Against a test build without this change, 258 of 391 pictures differ in single dots, and nothing is missing or in another place.
 - **The start on Windows**, with 1.0.2: on Windows 11 with a made-up program in place of the game. **Nobody has tried the whole way from RecompLauncher into the game on a Windows PC with the error above yet.** If it still doesn't start for you, please tell me.
 - **Not tried:** the change of 1.0.2 for the older shader compiler (FXC), and the progress line with the real download on Windows.
 - **Version 2.00**, with 1.0.1: I don't have an untouched disc of it. I used a disc of this version with a translation. The translation had changed two tables of names in the program; with them put back, the program has the checksum that PCSX2 lists for this game. The setup ran with the translated disc and with one that holds the restored program. On both, a test program won the third story stage against Keisuke, saved, started the game again and found the stage won. On the translated disc it also drove the first story stage and a rain race on Akagi.
