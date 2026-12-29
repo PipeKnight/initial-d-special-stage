@@ -70,8 +70,7 @@ outside Git.
 ## Credits
 
 The runtime is [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp) at a pinned revision with the changes in
-[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision; those whose names begin with
-`upstream-` name their authors and commits. It builds on
+[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
 documented this game's extra vector programs. `tools/vectors.py` is shared with my other ports. João Alano found and corrected the
 fault with cancelled alarms and found the one with cut disc images in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp). MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
