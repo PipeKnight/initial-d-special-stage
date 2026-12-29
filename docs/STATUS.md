@@ -258,7 +258,13 @@ Each section was run with an empty set, recording every program it asked for. A 
 
 The pictures of the seven drives compared with 1.0.1 are the same (360 pictures). In the Subaru race 218,000 calls of compiled programs were compared with the interpreter, without a difference. These drives ran with the set of two races; the race at night had added no program to it on either version, and with one race 138 were ready again. A complete setup of version 1.01 from `694cafe` in an empty folder, with the one race, also had 138 ready, and the Subaru race with it compiled none and gave the same 85 pictures.
 
-Five patches that give the vector unit less work were tried on 29 December and taken out again for 1.0.2: they ran only with AVX2 on Linux so far. They are in the history as `5cdeff9`.
+**Less work for the vector unit** (29 December 2026, for the next version). Five patches at the end of [order.txt](../patches/order.txt), fitted from my Racing Battle port, `80c466e`. The vector programs round toward zero, as the console does, and the processor itself cleans up tiny numbers, so most checks around each result can go. Three are later changes of ps2-native-recomp by exoteric33 and ripsnort from before its change of licence, two come from my ports of The Fast and the Furious and WRC 3.
+
+* Nine drives with 391 pictures, before and after: the cycles are the same, and no vector program was compiled late. 258 pictures differ in single pixels, at worst 317 of 229,376 clearly (by more than 24 of 255). In the eight that differ most, nothing is missing or in another place.
+* Against the exact interpreter the pictures are closer than before. 90 pictures in a row in story stage 4, close behind the rival's car: 2,830 clearly different pixels in all instead of 9,213; on Irohazaka 1,628 instead of 14,695. No picture stands out, so nothing flickers there. In ten pictures of Usui 70 instead of 50 pixels differ clearly, 47 of them in one picture, most along one thin line.
+* The three processor types agree: the same nine drives with a complete setup each for AVX2, SSE4.1 and SSE2 give the same 391 pictures, the same cycles and byte for byte the same sound of the console's sound chip, and nothing was compiled late. All ran on one Linux computer; Windows and Mac were not tried.
+* The backend's own generator test passes in its native parts for all three; its last part needs Node and concerns the web build only.
+* The package check now runs the tests of this rounding and this clean-up.
 
 [The iPhone port's notes](https://github.com/MoneyMike/initial-d-ios/blob/main/ios/README.md) report 13–24 fps on an iPhone 15 Pro Max in night races whose vector programs had not been translated in advance. That fits a missing set, not special programs in these races. The speed above supports it: interpreted, these races run at 12 to 15 frames a second here too. The phone itself was not tested.
 
