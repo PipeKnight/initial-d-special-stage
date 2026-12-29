@@ -180,7 +180,7 @@ def warm(slot, command, compiler, program, jobs=2):
             log = slot / f"warm-{name}.log"
             with log.open("wb") as stream:
                 subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                                "--frames", str(frames), *presses], env=env, stdout=stream, stderr=subprocess.STDOUT, check=True,
+                                "--frames", str(frames), *presses], stdin=subprocess.DEVNULL, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True,
                                timeout=3600)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
@@ -221,7 +221,7 @@ def warm_card(slot, command, compiler, api="auto"):
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                            "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
+                            "--frames", "2"], stdin=subprocess.DEVNULL, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
         text = log.read_text(errors="replace")
         if "using the software renderer" in text:
             wanted = "Metal" if sys.platform == "darwin" else "Direct3D 12 or Vulkan" if os.name == "nt" else "Vulkan"
@@ -244,7 +244,7 @@ def slot_for(base, elf):
         return None, None
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
-    key.update(subprocess.check_output([compiler, "--version"]))
+    key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
     for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py", "entries.py", "vectors.py")), *sorted((ROOT / "config").glob("*.entries.txt")), entries.MARKS):
         key.update(file.read_bytes())
     return base / key.hexdigest()[:20], compiler
@@ -287,7 +287,7 @@ def setup(args):
         (slot / LIVE).write_text("Code that the list of this version lacks is translated while the game runs\n")
     progress(0.04, "Translating the game")
     with subprocess.Popen([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
-                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         shown = 0.0
         for line in build.stdout:
@@ -341,7 +341,7 @@ def play(args, slot, info, image, compiler):
     log = data / "logs" / (time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}.log")
     print(f"Session log: {log}", flush=True)
     with log.open("wb") as stream:
-        code = subprocess.run(command, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(command, stdin=subprocess.DEVNULL, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 
