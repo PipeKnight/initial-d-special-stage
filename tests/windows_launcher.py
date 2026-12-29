@@ -32,7 +32,7 @@ def main():
     results = {}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         temp = Path(temp)
-        (temp / "Launcher.cs").write_bytes((ROOT / "packaging/Launcher.cs").read_bytes().replace(b"@NUMBER@", b"1.0.1").replace(b"@VERSION@", b"1.0.1"))
+        (temp / "Launcher.cs").write_bytes((ROOT / "packaging/Launcher.cs").read_bytes().replace(b"@NUMBER@", b"1.0.2").replace(b"@VERSION@", b"1.0.2"))
         (temp / "Report.cs").write_text(REPORT)
         with zipfile.ZipFile(temp / "support.zip", "w") as archive:
             archive.writestr("portable.ps1", "param($Dir)\nexit 0\n")
