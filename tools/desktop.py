@@ -3,7 +3,7 @@
 The first start (or --prepare) translates and compiles the game, compiles the vector programs that it finds in it and plays the start of
 a race unseen, so that they are ready before the player needs them. Later starts verify the files and go straight to the game."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import hashlib
 import json
 import os
@@ -32,6 +32,7 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # From power-on without a card into an arcade race. It starts the few vector programs that tools/vectors.py cannot find in the boot
 # program; docs/STATUS.md has the count. tests/prepare-night.route asks for no other.
 ROUTES = {"prepare-rain": 7900}
+QUIET = 5  # seconds without news before the setup says how far the unseen race is
 RUNNER = "build/ps2run" + EXE
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 LIVE = "game/live.txt"  # in a build whose program was not played enough to know every place where code begins; see tools/entries.py
@@ -188,13 +189,22 @@ def programs_made(vu, text, known):
     return made
 
 
+def picture_reached(folder):
+    """How far an unseen race is: the number of the last picture that the game wrote. The ones before it are deleted."""
+    done = sorted((int(re.sub(r"\D", "", file.stem)), file) for file in folder.glob("*.ppm"))
+    for _, file in done[:-1]:  # the last one can still be open
+        with suppress(OSError):
+            file.unlink()
+    return done[-1][0] if done else 0
+
+
 def warm(slot, command, compiler, program, jobs=2):
     """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK=str(16 * jobs))
-    asked = programs = shown = total = 0
-    known = {}
+    asked = programs = shown = total = reached = 0
+    known, news = {}, time.monotonic()
     steps = [(0.75 + 0.23 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
     for part, name, frames in (*steps, (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
@@ -214,14 +224,22 @@ def warm(slot, command, compiler, program, jobs=2):
             log = slot / f"warm-{name}.log"
 
             def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang
-                nonlocal shown
-                made = min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total)
-                if made > shown and name in ROUTES:
-                    shown = made
-                    progress(0.75 + 0.22 * made / total, f"Preparing the vector programs, {made} of {total}")
+                nonlocal shown, reached, news
+                if name not in ROUTES:
+                    return
+                made = max(shown, min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total))  # a library is uncounted for a moment
+                picture = max(reached, picture_reached(Path(temp)))
+                if made > shown:
+                    text = f"Preparing the vector programs, {made} of {total}"
+                elif picture > reached and time.monotonic() - news >= QUIET:  # the race goes on when all programs are ready
+                    text = f"Playing the start of a race unseen, picture {picture} of {frames}"
+                else:
+                    return
+                shown, reached, news = made, picture, time.monotonic()
+                progress(0.75 + 0.11 * made / max(total, 1) + 0.11 * picture / frames, text)
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                       "--frames", str(frames), *presses], env, stream, look)
+                       "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses], env, stream, look)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed and not (slot / LIVE).is_file() or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:

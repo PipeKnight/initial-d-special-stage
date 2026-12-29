@@ -360,14 +360,22 @@ class Player(unittest.TestCase):
             print("[vu-live +9.1s] 4 new vector programs compiled in 9.0 s (3 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in", flush=True)
             work.mkdir(parents=True)
             make("000", 2)
-            shutil.rmtree(work.parent)
-            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in")
+            shutil.rmtree(work.parent)  # for a moment nothing says that these two are done
+            pictures = pathlib.Path(sys.argv[sys.argv.index("--frames-dir") + 1])
+            (pictures / "frame_00050.ppm").write_text("")
+            time.sleep(2.2)
+            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in", flush=True)
+            for number in (100, 200, 7800):
+                (pictures / f"frame_{number:06d}.ppm").write_text("")
+                if number != 100:
+                    time.sleep(2.2)
             print(f"[ee] stopped after {sys.argv[sys.argv.index('--frames') + 1]} frames, 5 cycles: frame limit reached")
             """
         images = [(f"0_{n:04X}.bin", b"") for n in range(6)]
-        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images), mock.patch.object(desktop, "QUIET", 0):
             desktop.warm(Path(temp), [sys.executable, "-c", runner, temp], "clang++", b"")
-        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.82", "2 of 6"), ("0.86", "3 of 6"), ("0.93", "5 of 6")])
+        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.79", "2 of 6"), ("0.81", "3 of 6"), ("0.84", "5 of 6")])
+        self.assertEqual(re.findall(r"progress ([\d.]+) Playing the start of a race unseen, picture (\d+ of \d+)", said.getvalue()), [("0.84", "50 of 7900"), ("0.84", "200 of 7900"), ("0.95", "7800 of 7900")])
         self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
 
     def test_a_program_that_never_ends_is_stopped(self):
