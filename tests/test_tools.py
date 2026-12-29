@@ -1,4 +1,6 @@
 """Checks of the disc reader and the player's options with made-up images. No game data."""
+import argparse
+import ast
 import contextlib
 import hashlib
 import io
@@ -89,6 +91,75 @@ class Discs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete.*FILM.DAT"):
             disc.identify(source)
         source.stream.close()
+
+
+@contextlib.contextmanager
+def unusable_input():
+    """Windows: the standard input is a number that cannot be copied, as a launcher without a console can leave it. Error 50 if this process
+    has a handle of a kind that Windows refuses to copy, otherwise error 6 with a number that belongs to nothing."""
+    import _winapi
+    import ctypes
+    from ctypes import wintypes
+    kernel, me, name = ctypes.WinDLL("kernel32"), _winapi.GetCurrentProcess(), wintypes.DWORD(-10)
+    kernel.SetStdHandle.argtypes = [wintypes.DWORD, wintypes.HANDLE]
+    kernel.GetStdHandle.argtypes = [wintypes.DWORD]
+    kernel.GetStdHandle.restype = wintypes.HANDLE
+
+    def refusal(handle):
+        try:
+            _winapi.CloseHandle(_winapi.DuplicateHandle(me, handle, me, 0, True, _winapi.DUPLICATE_SAME_ACCESS))
+        except OSError as error:
+            return error.winerror
+    handle = next((h for h in range(4, 4000, 4) if refusal(h) == 50), 0x7FFFFFF0)
+    before = kernel.GetStdHandle(name)
+    kernel.SetStdHandle(name, handle)
+    try:
+        yield refusal(handle)
+    finally:
+        kernel.SetStdHandle(name, before)
+
+
+class Input(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "only Windows copies the input for a new program")
+    def test_an_unusable_input_stops_neither_the_setup_nor_the_game(self):
+        import build
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp)
+            (slot / "game").mkdir()
+            (slot / "game/TEST.ELF").write_bytes(b"made up")
+            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", size=None, presentation="standard", vsync=None,
+                                      scale=None, fullscreen=False, no_card=True, frames=None)
+            game = [sys.executable, "-I", "-c", "print('the game runs')"]
+
+            def play():
+                with mock.patch.object(desktop, "runner_command", return_value=game):
+                    desktop.play(args, slot, {"program": "TEST.ELF", "quick": "."}, "disc.iso", sys.executable)
+                self.assertIn("the game runs", next((args.data_dir / "logs").iterdir()).read_text())
+
+            def part():
+                with (slot / "part.log").open("wb") as log:
+                    desktop.watch(game, None, log, lambda: None)
+
+            def card():  # a failure here is no reason to stop the setup, so only the log tells
+                desktop.warm_card(slot, game, sys.executable)
+                self.assertIn("the game runs", (slot / "warm-card.log").read_text())
+            for name, start in (("version of the compiler", lambda: desktop.slot_for(slot, b"made up")), ("start of the game", play),
+                                ("vector programs", part), ("graphics card", card), ("choice of the processor", lambda: build.best_cpu(sys.executable))):
+                with self.subTest(name), mock.patch.dict(os.environ, CXX=sys.executable), contextlib.redirect_stdout(io.StringIO()):
+                    with unusable_input() as code:
+                        self.assertIn(code, (6, 50))
+                        start()
+
+    def test_every_start_with_its_output_elsewhere_names_its_input(self):
+        import package
+        for name in package.TOOLS:
+            if not name.endswith(".py"):
+                continue
+            for call in ast.walk(ast.parse((ROOT / name).read_text(encoding="utf-8"))):
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and getattr(call.func.value, "id", "") == "subprocess":
+                    options = {option.arg for option in call.keywords}
+                    if call.func.attr == "check_output" or options & {"stdout", "stderr", "capture_output"}:
+                        self.assertTrue(options & {"stdin", "input"}, f"{name}, line {call.lineno}")
 
 
 class QuickSaves(unittest.TestCase):
@@ -255,6 +326,53 @@ class Player(unittest.TestCase):
                     self.assertFalse(desktop.prepare_programs(Path(temp), command, "clang++", b""))
                 self.assertIn("The setup goes on", out.getvalue())
                 self.assertEqual([f.name for f in (Path(temp) / "vu").iterdir()], ["finished.so"])
+
+    def test_every_part_of_the_build_shows_progress(self):
+        """Also the small translator, and a build that has only a few steps left after an interruption."""
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            desktop.follow(["[1/2] Building CXX object a.o\n", "[2/2] Linking eerecomp\n", "80 units, 5 unsupported-instruction stops\n", "[1/300] b\n", "[3/300] b\n", "[300/300] b\n"])
+            desktop.follow(["[1/1] Linking eerecomp\n", "80 units, 5 unsupported-instruction stops\n", "[1/4] b\n", "a warning\n", "[4/4] b\n"])
+        self.assertEqual(said.getvalue().splitlines(), [
+            "progress 0.04 Building the translator, 1 of 2", "progress 0.05 Building the translator, 2 of 2", "80 units, 5 unsupported-instruction stops",
+            "progress 0.06 Compiling the game, 3 of 300", "progress 0.73 Compiling the game, 300 of 300",
+            "progress 0.05 Building the translator, 1 of 1", "80 units, 5 unsupported-instruction stops", "progress 0.22 Compiling the game, 1 of 4", "a warning",
+            "progress 0.73 Compiling the game, 4 of 4"])
+
+        self.assertIn("unsupported-instruction stops\", flush=True)", (ROOT / "tools/build.py").read_text())  # held back, it would come after the last step
+
+    def test_the_setup_shows_how_many_vector_programs_are_done(self):
+        """A stand-in for the runner compiles two files, makes a library of them and goes on with the next one."""
+        runner = """if True:
+            import pathlib, shutil, sys, time
+            work = pathlib.Path(sys.argv[1]) / "vu/work-1/src"
+            if sys.argv[sys.argv.index("--frames") + 1] == "1":
+                print("[vu-live +0.0s] loaded 5 compiled vector programs from 2 files in vu")
+                print("[ee] stopped after 1 frames, 5 cycles: frame limit reached")
+                raise SystemExit
+            def make(name, programs):
+                (work / f"vu1_{name}.cpp").write_text("void vu1_x(Vu0Regs &r, std::uint8_t *mem) {\\n}\\n" * programs)
+                (work / f"vu1_{name}.o").write_text("")
+                time.sleep(2.2)
+            work.mkdir(parents=True)
+            make("000", 2)
+            make("001", 1)
+            shutil.rmtree(work.parent)
+            print("[vu-live +9.1s] 4 new vector programs compiled in 9.0 s (3 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in", flush=True)
+            work.mkdir(parents=True)
+            make("000", 2)
+            shutil.rmtree(work.parent)
+            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in")
+            print(f"[ee] stopped after {sys.argv[sys.argv.index('--frames') + 1]} frames, 5 cycles: frame limit reached")
+            """
+        images = [(f"0_{n:04X}.bin", b"") for n in range(6)]
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner, temp], "clang++", b"")
+        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.82", "2 of 6"), ("0.86", "3 of 6"), ("0.93", "5 of 6")])
+        self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
+
+    def test_a_program_that_never_ends_is_stopped(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, subprocess.DEVNULL, lambda: None, timeout=1)
 
     def test_the_setup_counts_the_vector_programs_that_were_made(self):
         """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""

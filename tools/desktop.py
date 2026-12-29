@@ -155,12 +155,46 @@ def environment(slot, compiler, api="auto"):
     return env
 
 
+def watch(command, env, stream, look, timeout=3600):
+    """subprocess.run(check=True) that calls look() once a second while the program runs."""
+    with subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT) as child:
+        try:
+            end = time.monotonic() + timeout
+            while child.poll() is None:
+                look()
+                try:
+                    child.wait(1)
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() > end:
+                        raise
+        except BaseException:
+            child.kill()
+            raise
+    if child.returncode:
+        raise subprocess.CalledProcessError(child.returncode, command)
+
+
+def programs_made(vu, text, known):
+    """Vector programs finished so far: those of the finished libraries, which the log names, and those in the files compiled for the next one.
+    known keeps what was counted: each file is opened once only, because Windows cannot delete a file that somebody reads."""
+    made = sum(int(n) for n in re.findall(r" new vector programs compiled in [\d.]+ s \((\d+) with", text))
+    for file in vu.glob("work-*/src/vu1_*.o"):
+        try:
+            if file not in known:
+                known[file] = file.with_suffix(".cpp").read_text(errors="replace").count("(Vu0Regs &r, std::uint8_t *mem) {\n")
+            made += known[file]
+        except OSError:  # the library is finished and its folder just goes away
+            pass
+    return made
+
+
 def warm(slot, command, compiler, program, jobs=2):
     """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK=str(16 * jobs))
-    asked = programs = 0
+    asked = programs = shown = total = 0
+    known = {}
     steps = [(0.75 + 0.23 * i / len(ROUTES), name, frames) for i, (name, frames) in enumerate(ROUTES.items())]
     for part, name, frames in (*steps, (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
@@ -174,14 +208,20 @@ def warm(slot, command, compiler, program, jobs=2):
             if part == steps[0][0]:  # the race starts only some of the programs
                 folder = Path(temp) / "programs"
                 folder.mkdir()
-                for file, image in vectors.images(program):
+                for total, (file, image) in enumerate(vectors.images(program), 1):
                     (folder / file).write_bytes(image)
                 env["PS2_VU_PREPARE"] = str(folder)
             log = slot / f"warm-{name}.log"
+
+            def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang
+                nonlocal shown
+                made = min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total)
+                if made > shown and name in ROUTES:
+                    shown = made
+                    progress(0.75 + 0.22 * made / total, f"Preparing the vector programs, {made} of {total}")
             with log.open("wb") as stream:
-                subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                                "--frames", str(frames), *presses], stdin=subprocess.DEVNULL, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True,
-                               timeout=3600)
+                watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
+                       "--frames", str(frames), *presses], env, stream, look)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed and not (slot / LIVE).is_file() or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
@@ -221,7 +261,7 @@ def warm_card(slot, command, compiler, api="auto"):
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
             subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                            "--frames", "2"], stdin=subprocess.DEVNULL, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
+                            "--frames", "2"], env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
         text = log.read_text(errors="replace")
         if "using the software renderer" in text:
             wanted = "Metal" if sys.platform == "darwin" else "Direct3D 12 or Vulkan" if os.name == "nt" else "Vulkan"
@@ -248,6 +288,24 @@ def slot_for(base, elf):
     for file in (*(ROOT / "tools" / name for name in ("build.py", "disc.py", "desktop.py", "linux_tools.py", "entries.py", "vectors.py")), *sorted((ROOT / "config").glob("*.entries.txt")), entries.MARKS):
         key.update(file.read_bytes())
     return base / key.hexdigest()[:20], compiler
+
+
+def follow(lines):
+    """Pass on what the build says and turn its steps into progress: first the translator, a minute or more on a slow computer, then the game.
+    A build that goes on after an interruption has only a few steps left, so their number does not tell the two apart."""
+    translated, shown = False, 0.0
+    for line in lines:
+        step = re.match(r"\[(\d+)/(\d+)\] ", line)
+        if not step:
+            print(line, end="", flush=True)
+            translated = translated or re.match(r"\d+ units, ", line) is not None
+            continue
+        done, count = map(int, step.groups())
+        if not translated:
+            progress(0.04 + 0.01 * done / count, f"Building the translator, {done} of {count}")
+        elif done / count >= shown + 0.01:
+            shown = done / count
+            progress(0.05 + 0.68 * shown, f"Compiling the game, {done} of {count}")
 
 
 def setup(args):
@@ -289,14 +347,7 @@ def setup(args):
     with subprocess.Popen([sys.executable, "-I", "-B", ROOT / "tools/build.py", "--work", slot, "--downloads", base / "downloads", "--jobs", str(args.jobs),
                            "--entries", slot / "game/entries.txt", "--cpu", args.cpu], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
-        shown = 0.0
-        for line in build.stdout:
-            step = re.match(r"\[(\d+)/(\d+)\] ", line)
-            if not step:
-                print(line, end="", flush=True)
-            elif int(step[2]) > 80 and int(step[1]) / int(step[2]) >= shown + 0.01:  # the runner, not the small translator
-                shown = int(step[1]) / int(step[2])
-                progress(0.05 + 0.68 * shown, f"Compiling the game, {step[1]} of {step[2]}")
+        follow(build.stdout)
     if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
@@ -341,7 +392,7 @@ def play(args, slot, info, image, compiler):
     log = data / "logs" / (time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}.log")
     print(f"Session log: {log}", flush=True)
     with log.open("wb") as stream:
-        code = subprocess.run(command, stdin=subprocess.DEVNULL, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(command, env=env, cwd=data, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 

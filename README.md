@@ -26,7 +26,7 @@ No game data is included: no game code, sound or BIOS files, and no artwork exce
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.1; [its notes](docs/RELEASE-1.0.1.md) say what changed.
+Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.2. It fixes an error at the start on Windows; [its notes](docs/RELEASE-1.0.2.md) say what else changed.
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -84,8 +84,7 @@ outside Git.
 ## Credits
 
 The runtime is [ps2nr](https://github.com/PipeKnight/ps2nr), adapted from ps2-native-recomp by exoteric33 and the changes in
-[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision; those whose names begin with
-`upstream-` name their authors and commits. It builds on
+[patches](patches/order.txt), some of them later MIT-licensed changes of the same project fitted to this revision. It builds on
 [ps2-web-recomp](https://github.com/snuri00/ps2-web-recomp). [MoneyMike's iPhone project](https://github.com/MoneyMike/initial-d-ios)
 documented this game's extra vector programs. `tools/vectors.py` is shared with my other ports. João Alano found and corrected the
 fault with cancelled alarms and found the one with cut disc images in [gt4-staticrecomp](https://github.com/moesuito/gt4-staticrecomp). MIT licence. This is an unofficial project, unconnected to SEGA or the owners of Initial D.
