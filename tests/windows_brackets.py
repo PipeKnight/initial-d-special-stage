@@ -5,10 +5,14 @@ game needs a new build, bring the tools back, and start the build so that CMake 
 (tools/check_package.py), since there is no disc here. A small program in the place of python.exe hands it over to the real Python.
 
 Under Wine, CMake finds no compiler if its own folder has "[" in its path. A project without a language does not notice that, and neither does one that is
-only configured from another CMake, so this test takes the way of a player. TOOLS is used up: the folder moves into the installation. From my Racing Battle port."""
+only configured from another CMake, so this test takes the way of a player. TOOLS is used up: the folder moves into the installation. From my Racing Battle port.
+
+Then a build is broken off twice: with brackets in the path every start of the EXE runs a copy of CMake of its own, and the build has to go on. From my
+Rumble Racing port (559d0dd)."""
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +36,21 @@ class StandIn {
         }
     }
 }"""
+
+
+# Compiles the translator as the setup does, and breaks off once so many objects are there (0: goes on to the end).
+BUILD = """import sys, time
+from pathlib import Path
+tools, downloads, work, objects = *map(Path, sys.argv[1:4]), int(sys.argv[4])
+sys.path.insert(0, str(tools))
+import together
+with together.started([sys.executable, "-I", "-X", "utf8", "-B", tools / "build.py", "--tools-only", "--work", work, "--downloads", downloads, "--jobs", "2"]) as part:
+    while part.poll() is None:
+        if objects and len(list((work / "build/CMakeFiles").glob("*recomp.dir/**/*.obj"))) >= objects:
+            sys.exit(77)
+        time.sleep(0.05)
+sys.exit(part.returncode)
+"""
 
 
 def check(what, right, seen=""):
@@ -74,6 +93,26 @@ def main():
     check("the game's own CMake project builds from the folder with brackets, and the program runs", code == 0, code)
     check("the tools are back", all((portable / n).is_file() for n in ("cmake/bin/cmake.exe", "ninja/ninja.exe")) and not (portable / "tidied.txt").exists())
     check("no temporary files are left", not (data / "cache/temp").exists() or not os.listdir(data / "cache/temp"))
+
+    script, work, build, finished, half = home / "broken off.py", home / "broken off", home / "broken off/build", {}, None
+    script.write_text(BUILD)
+    (work / "game").mkdir(parents=True)
+    for what, objects, expected in (("a build can be broken off", 2, 77), ("it goes on when its CMake is gone", 5, 77), ("and when its CMake is only half there", 0, 0)):
+        arguments = subprocess.list2cmdline(["-I", "-X", "utf8", "-B", *map(str, (script, support / "tools", support.parent / "downloads", work, objects))])
+        code = subprocess.run([program, "--prepare", "--disc", disc], stdin=subprocess.DEVNULL, timeout=900,
+                              env=dict(os.environ, TEST_CALLS=str(calls), TEST_PYTHON=str(home / "python/python.exe"), TEST_ARGUMENTS=arguments)).returncode
+        used = Path(re.search(r"^CMAKE_COMMAND:INTERNAL=(.+)$", (build / "CMakeCache.txt").read_text(encoding="utf-8"), re.M)[1])
+        check(what, code == expected, f"exit {code} instead of {expected}")
+        kept = [f for f, when in finished.items() if f.is_file() and f.stat().st_mtime_ns == when]
+        check(f"the {len(finished)} objects finished before stay", len(kept) == len(finished), len(kept))
+        check("the CMake of this start was a copy and is gone", "[" not in str(used) and not used.exists(), used)
+        log = (build / ".ninja_log").read_text(encoding="utf-8").splitlines()[1:]  # only what Ninja has finished
+        finished = {f: f.stat().st_mtime_ns for f in (build / line.split("\t")[3] for line in log) if f.suffix == ".obj" and f.is_file()}
+        if objects == 5:  # as after a start that was closed by force, when something has cleared up the temporary files since
+            used.parent.mkdir(parents=True)
+            shutil.copyfile(portable / "cmake/bin/cmake.exe", used)
+            half = used.parents[2]
+    shutil.rmtree(half)
 
 
 if __name__ == "__main__":

@@ -116,7 +116,7 @@ jobs:
           & "$env:RUNNER_TEMP\ids-tools\python\python.exe" -B tools/check_package.py local/check/support
       - name: Set up again with the finished EXE in a folder with brackets, after the clean-up (Windows)
         if: runner.os == 'Windows'
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: python -X utf8 -B tests/windows_brackets.py local/packages/InitialDSpecialStage-Windows-x64.exe "$env:RUNNER_TEMP\ids-tools" local/check/support "$env:RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
