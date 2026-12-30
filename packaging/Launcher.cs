@@ -271,6 +271,7 @@ class Launcher {
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
                 int status = InstallTools(powershell, tmp, portable, play);
                 if (status != 0) throw new InvalidOperationException("The build tools could not be installed; see the messages above.");
+                if (!play) File.Delete(tidied);  // only now, so that a finished game still starts when the tools could not be fetched
             }
             string python = Path.Combine(portable, @"python\python.exe");
             if (!File.Exists(python)) throw new InvalidOperationException("The game is not prepared yet; run --prepare");
@@ -287,7 +288,6 @@ class Launcher {
                 Console.WriteLine(again);
                 Console.WriteLine("progress 0.01 Downloading about 115 MB of build tools");
                 if (interactive && MessageBox.Show(again + "\n\nMemory card, keys and quick saves stay as they are.", Title, MessageBoxButtons.OKCancel) != DialogResult.OK) return 0;
-                File.Delete(tidied);
                 play = false;
                 goto start;
             }
