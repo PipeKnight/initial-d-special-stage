@@ -4,8 +4,8 @@ An installation lies beside the program in "New place [2]", and tools/tidy.py ha
 game needs a new build, bring the tools back, and start the build so that CMake works. The build is that of the packaged runtime with a made-up program
 (tools/check_package.py), since there is no disc here. A small program in the place of python.exe hands it over to the real Python.
 
-CMake finds no compiler if its own folder has "[" in its path. A project without a language does not notice that, and neither does one that is only configured
-from another CMake, so this test takes the way of a player. TOOLS is used up: the folder moves into the installation. From my Racing Battle port."""
+Under Wine, CMake finds no compiler if its own folder has "[" in its path. A project without a language does not notice that, and neither does one that is
+only configured from another CMake, so this test takes the way of a player. TOOLS is used up: the folder moves into the installation. From my Racing Battle port."""
 import argparse
 import os
 from pathlib import Path
@@ -22,7 +22,7 @@ CSC = Path(os.environ.get("SystemRoot", "C:/Windows")) / "Microsoft.NET/Framewor
 STAND_IN = r"""using System; using System.Diagnostics; using System.IO;
 class StandIn {
     static int Main(string[] args) {
-        if (args.Length == 1 && args[0] == "--version") { Console.WriteLine("Python, a stand-in"); return 0; }
+        if (!String.Join(" ", args).Contains("desktop.py")) { Console.WriteLine("Python, a stand-in"); return 0; }  // the installer looks whether it starts
         bool tidied = Environment.GetEnvironmentVariable("INITIAL_D_TOOLS") == "tidied";
         File.AppendAllText(Environment.GetEnvironmentVariable("TEST_CALLS"), (tidied ? "tidied" : "all") + "|" + Environment.GetEnvironmentVariable("PATH").Split(';')[0] + "\n");
         if (tidied) return 8;  // NEED_TOOLS in tools/desktop.py
