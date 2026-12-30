@@ -58,7 +58,7 @@ On Linux and macOS, `INITIAL_D_DATA` or `--data-dir` names another folder. Graph
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them. If a pad has an X-input mode, that one is always known.
-- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. For this game a pedal is either pressed or not: half a trigger is full throttle, as with the buttons on the PS2.
+- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. Half a trigger is half throttle or half braking; on the PS2 only a steering wheel could do that. Buttons and keys are either pressed or not, as on the PS2.
 - `--help` lists every option.
 
 ## Developing

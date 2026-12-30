@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
 import backend
+import pedals
 
 ROOT = Path(__file__).resolve().parents[1]
 EXE = ".exe" if os.name == "nt" else ""
@@ -126,6 +127,8 @@ def main():
         print("WARNING: rejected seeds; see translate.log")
     stops = sum(len(re.findall(rb"\bstop\(", u.read_bytes())) for u in stage.glob("unit_*.cpp"))
     print(f"{len(list(stage.glob('unit_*.cpp')))} units, {stops} unsupported-instruction stops", flush=True)  # tools/desktop.py: the translator is done, the game follows
+    if not pedals.apply(stage):
+        print("The place of the analog pedals was not found in this program: accelerator and brake stay switches with the triggers too")
     generated.mkdir(exist_ok=True)
     names = {f.name for f in stage.iterdir()}
     for old in list(generated.iterdir()):

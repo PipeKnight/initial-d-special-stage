@@ -1,0 +1,131 @@
+The triggers as the game's own analog pedals
+
+The controller code of this game takes the buttons as switches. It has gradual pedals too, but fills them from Logitech's USB wheel only; for a
+controller they are always 0. tools/pedals.py puts one question into the translated code at the place where the game reads such a pedal. pedal_value()
+answers it: how far the trigger is down that stands for the button of this pedal, or the game's own 0.
+
+Only with PS2_PAD_GAME_PEDALS=1, which the program sets for the layout racing-triggers, together with PS2_PAD_PEDAL_RANGE=1-108,1-108. The window then
+sends a trigger as 1 to 108, and 255 is left to keys and plain buttons. For those the
+answer is always the game's own 0, so they stay switches. The game divides a pedal by 107 and takes everything above as full; the range goes one step
+further, because the value the game keeps can end one step short. Nothing new is recorded or saved: the pressures were in the recordings before.
+
+Test: ps2padtest with PS2_PAD_GAME_PEDALS=1 and with 0.
+
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -9,6 +9,7 @@
+ #define SDL_MAIN_HANDLED
+ #include "iop/sio2.hpp"
+ #include "ps2/system.hpp"
++#include "ps2/generated.hpp"
+ #include "window.hpp"
+ 
+ #include <SDL.h>
+@@ -275,6 +276,45 @@ int test_wheel() {
+     return g_failed ? 1 : 0;
+ }
+ 
++// PS2_PAD_GAME_PEDALS: what a game finds in the place of a wheel's pedals
++int test_game_pedals(bool on) {
++    plug(0);
++    pump();
++    set_up_pad(0);
++    std::printf("the game's own pedals (%s)\n", on ? "on" : "off");
++    constexpr std::uint32_t kGameCross = 0x40, kGameSquare = 0x80, kGameR1 = 0x08;  // the pad's two bytes the other way round, as games put them
++    const auto pedal = [](std::uint32_t b) { return ps2::pedal_value(b, 0); };
++    const struct { SDL_GameControllerAxis sdl; SDL_GameControllerButton face; std::uint32_t mine, other; const char *name; } pedals[] = {
++        {SDL_CONTROLLER_AXIS_TRIGGERRIGHT, SDL_CONTROLLER_BUTTON_A, kGameCross, kGameSquare, "RT"},
++        {SDL_CONTROLLER_AXIS_TRIGGERLEFT, SDL_CONTROLLER_BUTTON_X, kGameSquare, kGameCross, "LT"}};
++    for (const auto &p : pedals) {
++        int last = 0;
++        for (int value : {0, 2100, 8192, 16384, 24576, 32767}) {
++            trigger(0, p.sdl, value);
++            pump();
++            const int now = pedal(p.mine), want = value * 108 / 32767;
++            check(on ? std::abs(now - want) <= 2 && (value ? now > last : !now) : !now, "%s at %5d: %d", p.name, value, now);
++            check(!pedal(p.other) && !pedal(kGameR1), "%s moves no other pedal", p.name);
++            last = now;
++        }
++        check(last == (on ? 108 : 0), "%s all the way: %d", p.name, last);
++        trigger(0, p.sdl, 16384);
++        pump();
++        check(ps2::pedal_value(p.mine, 77) == 77, "a pedal of the game's own wheel stays");
++        button(0, p.face, true);
++        pump();
++        check(!pedal(p.mine), "%s half and the button: the button counts, as a switch", p.name);
++        trigger(0, p.sdl, 0);
++        pump();
++        check(!pedal(p.mine), "the button alone is a switch");
++        button(0, p.face, false);
++        pump();
++        check(!pedal(p.mine), "%s and the button up", p.name);
++    }
++    std::printf("pad test: %d checks, %d failed\n", g_checks, g_failed);
++    return g_failed != 0;
++}
++
+ // PS2_PAD_PEDAL_RANGE: the bytes a game gets from the triggers, alone and together with buttons
+ int test_pedal_range(bool racing, int cross_low, int cross_high, int square_low, int square_high) {
+     plug(0);
+@@ -718,6 +758,7 @@ int main() {
+     ps2::iop::sio2::reset();
+     if (wheel::enabled()) return test_wheel();
+     pump();
++    if (const char *pedals = SDL_getenv("PS2_PAD_GAME_PEDALS")) return test_game_pedals(*pedals == '1');
+     if (int r[4] = {1, 255, 1, 255}; const char *spec = SDL_getenv("PS2_PAD_PEDAL_RANGE")) {
+         // PS2_PAD_PEDAL_RANGE_BAD=1: the window code has to refuse this value and keep the whole range
+         if (!SDL_getenv("PS2_PAD_PEDAL_RANGE_BAD")) std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]);
+--- a/runtime/include/ps2/generated.hpp
++++ b/runtime/include/ps2/generated.hpp
+@@ -54,6 +54,9 @@ void stop(Cpu &c, std::uint32_t pc, const char *what);
+ // Runs one plain instruction at an address known only at run time, as the delay slot of a chain of branches. False: it stopped.
+ bool run_slot(Cpu &c, std::uint32_t pc);
+ void probe(Cpu &c, std::uint32_t pc);
++// For the place where a game reads the pedal of a wheel that is not there (tools/pedals.py): how far the trigger is down that stands for `button`, a
++// bit in the game's own order, or `value` as it is. Only with PS2_PAD_GAME_PEDALS=1.
++std::int32_t pedal_value(std::uint32_t button, std::int32_t value);
+ 
+ std::uint32_t mfc0(Cpu &c, std::uint32_t reg, std::uint32_t sel);
+ void mtc0(Cpu &c, std::uint32_t reg, std::uint32_t value);
+--- a/runtime/src/iop/sio2.cpp
++++ b/runtime/src/iop/sio2.cpp
+@@ -1027,6 +1027,11 @@ void set_pressure(int pad, int button, std::uint8_t value) {
+     if (pad >= 0 && pad < 2 && button >= 0 && button < 16) g_feel[pad].pressure[button] = value;
+ }
+ 
++std::uint8_t part_pressure(int pad, int button) {
++    const std::uint8_t pressure = g_feel[pad].pressure[button];
++    return (g_pads[pad].buttons >> button & 1) && pressure < 255 ? pressure : std::uint8_t{0};
++}
++
+ void set_connected(int pad, bool connected) {
+     if (pad >= 0 && pad < 2) g_pads[pad].connected = g_plugged[pad] = connected;
+ }
+--- a/runtime/src/iop/sio2.hpp
++++ b/runtime/src/iop/sio2.hpp
+@@ -20,6 +20,7 @@ void arm_dma(int channel, std::uint32_t madr, std::uint32_t block_words, std::ui
+ void set_buttons(int pad, std::uint16_t pressed_mask);
+ void set_axis(int pad, int axis, std::uint8_t value);
+ void set_pressure(int pad, int button, std::uint8_t value);
++std::uint8_t part_pressure(int pad, int button);  // of a held button; 0 when it is up or pressed as hard as can be, as every key and plain button is
+ void set_connected(int pad, bool connected);
+ std::uint16_t rumble(int pad);
+ void flush_cards();
+--- a/runtime/src/system.cpp
++++ b/runtime/src/system.cpp
+@@ -1567,6 +1567,15 @@ void set_pad_connected(int pad, bool connected) {
+ }
+ // For tests without a running emulation (host/pad_test.cpp): take over the host's pad state now, as the next frame boundary would.
+ void latch_pads_now() { latch_pads(); }
++// The window sends a trigger as a pressure below 255 (PS2_PAD_PEDAL_RANGE); 255 is a key or a plain button, which the game goes on treating as a switch.
++std::int32_t pedal_value(std::uint32_t button, std::int32_t value) {
++    static const bool on = os::env("PS2_PAD_GAME_PEDALS") == "1";
++    if (!on || value != 0) return value;
++    for (int b : {8, 9, 14, 15})  // the buttons the window gives a pressure: L2, R2, Cross and Square
++        if (button == 1u << (b ^ 8))
++            if (const int pressure = iop::sio2::part_pressure(0, b)) return pressure;
++    return value;
++}
+ std::uint16_t pad_rumble(int pad) { return iop::sio2::rumble(pad); }
+ void set_audio_sink(std::function<void(const std::int16_t *, std::size_t)> sink) { iop::spu2::set_sink(std::move(sink)); }
+ 

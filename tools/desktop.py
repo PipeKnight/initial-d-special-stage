@@ -481,6 +481,8 @@ def play(args, slot, info, image, compiler):
     env = environment(slot, compiler, args.api)
     env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_LIST=str(PAD_LIST),
                PS2_PAD_EMPTY="0")  # this game does not pause for a lost controller, so it need not see an empty port; see docs/STATUS.md
+    if args.controls == "racing-triggers":  # tools/pedals.py; the game counts 107 as full, and 255 is left to the buttons and keys, which stay switches
+        env.update(PS2_PAD_GAME_PEDALS="1", PS2_PAD_PEDAL_RANGE="1-108,1-108")
     if args.size:
         env["PS2_WINDOW_SIZE"] = args.size
     if args.presentation == "sdl":

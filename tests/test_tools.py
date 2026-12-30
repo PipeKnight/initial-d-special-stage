@@ -25,6 +25,7 @@ import desktop
 import disc
 import disc_report
 import entries
+import pedals
 import tidy
 
 
@@ -221,6 +222,21 @@ class Program(unittest.TestCase):
             self.assertEqual(lines, [f"{x:x}" for x in sorted({int(line, 16) for line in lines})])
             if version == "1.01":
                 self.assertLessEqual(set(lines), places)
+
+    def test_the_question_for_the_pedals_goes_to_one_place_only(self):
+        place = pedals.LOAD + pedals.NEXT
+        with tempfile.TemporaryDirectory() as temp:
+            folder, first, second = Path(temp), Path(temp) / "unit_0000.cpp", Path(temp) / "unit_0001.cpp"
+            first.write_bytes(b"L_1:\n" + pedals.LOAD.encode())
+            second.write_bytes(("L_2:\n" + place + "L_3:\n").encode())
+            self.assertTrue(pedals.apply(folder))
+            self.assertEqual(second.read_bytes().decode(), "L_2:\n" + pedals.LOAD + pedals.ASK + pedals.NEXT + "L_3:\n")
+            self.assertEqual(first.read_bytes().decode(), "L_1:\n" + pedals.LOAD)
+            for texts in (("L_1:\n", "L_2:\n"), (place, place), (place + place, "")):  # not there, or not certain which: nothing changes
+                for unit, text in zip((first, second), texts):
+                    unit.write_bytes(text.encode())
+                self.assertFalse(pedals.apply(folder))
+                self.assertEqual((first.read_bytes().decode(), second.read_bytes().decode()), texts)
 
     def test_only_a_build_of_little_played_code_translates_while_the_game_runs(self):
         with tempfile.TemporaryDirectory() as temp:
