@@ -98,8 +98,9 @@ def main():
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                            env=dict(env, PS2_PAD_PROFILE=layout))
         for on in ("1", "0"):  # game-pedals.patch
-            subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
-                           env=dict(env, PS2_PAD_PROFILE="racing-triggers", PS2_PAD_PEDAL_RANGE="1-108,1-108", PS2_PAD_GAME_PEDALS=on))
+            for layout in ("racing-triggers", "wheel"):
+                subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
+                               env=dict(env, PS2_PAD_PROFILE=layout, PS2_PAD_PEDAL_RANGE="1-108,1-108" if on == "1" else "", PS2_PAD_GAME_PEDALS=on))
         listed = args.support.resolve() / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # every 8BitDo entry of the list
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=240, stdout=subprocess.DEVNULL,
                        env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"))

@@ -6,6 +6,7 @@
 //   PS2_DRIVE_PACE=NUMBER  scales the speeds of the line (1)
 //   PS2_DRIVE_CALM=NUMBER  how much steering costs (0): sliding takes speed, so weaving along the line is slow
 //   PS2_DRIVE_BAND=METRES  distance from the line that costs nothing (0)
+//   PS2_DRIVE_PEDALS=1     accelerator and brake by degrees, as a trigger sends them in the layout racing-triggers (tools/pedals.py; set its variables too)
 //   PS2_DRIVE_LOG=FILE     receives the buttons as an input route, and the state every 20 frames as comments
 //   PS2_DRIVE_TRACE=FILE   receives the state in every frame
 //   PS2_DRIVE_STORY=1      also steps through the menus: scenes, briefing, result, "next stage". When the next race is ready the run
@@ -144,6 +145,8 @@ void test_drive() {
     static float last_x = 0, last_z = 0;
     static int at = -1;
     bool want[5] = {};
+    static const bool pedals = std::getenv("PS2_DRIVE_PEDALS") != nullptr;
+    int gas = 255, brake = 255;  // 255: a button
     static const bool story = std::getenv("PS2_DRIVE_STORY") != nullptr;
     const DriveMenu menu = story ? drive_menu() : DriveMenu();
     const std::uint32_t car = ld32(0x2D7EC0u), rival = ld32(0x2D7EBCu), course = ld32(0x2D7ECCu);
@@ -177,13 +180,18 @@ void test_drive() {
             want[1] = best < 0;
             want[2] = c.speed < limit;
             want[3] = c.speed > limit * 1.04f;
+            if (pedals) {  // full from 3% below the wanted speed and 6% above it
+                const auto way = [](float part) { return std::clamp(static_cast<int>(part * 108.0f + 0.5f), 1, 108); };
+                gas = way((limit - c.speed) / (0.03f * limit)), brake = way((c.speed - limit * 1.01f) / (0.05f * limit));
+                want[3] = c.speed > limit * 1.01f;
+            }
             const int div = s16(car + 0x17B4u), ahead = valid(rival) ? s16(rival + 0x17B4u) : -1;
             const unsigned long long frame = g_frames;
             const unsigned bump = ld32(car + 0x17A4u), time_up = ld32(0x2D7ED0u) & 255u, goal = ld32(0x2D7ED4u) & 255u;
             if (trace)
-                std::fprintf(trace, "%llu %d %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.4f %d %d %u %.2f %d %.4f %.1f\n", frame, div, c.x, c.z, c.speed, c.path, c.body,
+                std::fprintf(trace, "%llu %d %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.4f %d %d %u %.2f %d %.4f %.1f %d %d\n", frame, div, c.x, c.z, c.speed, c.path, c.body,
                              c.steer, f32(car + 0x268u), limit, best, want[2] ? 1 : want[3] ? -1 : 0, bump, off, ahead,
-                             f32(car + 0x27Cu), f32(car + 0x244u) * 3.6f);
+                             f32(car + 0x27Cu), f32(car + 0x244u) * 3.6f, want[2] ? gas : 0, want[3] ? brake : 0);
             if (log && g_frames % 20u == 0)
                 std::fprintf(log, "# %llu div %d goal %d check %d at %.1f %.1f speed %.3f limit %.3f off %.1f cost %.0f bump %u rival %d time-up %u goal-in %u\n", frame, div,
                              s16(course + 0x1AAu), s16(car + 0x17AEu), c.x, c.z, c.speed, limit, off, least, bump, ahead, time_up, goal);
@@ -199,4 +207,5 @@ void test_drive() {
     }
     if (log) std::fflush(log);
     set_pad_buttons(mask, 0);
+    if (pedals) set_pad_pressure(14, static_cast<std::uint8_t>(gas), 0), set_pad_pressure(15, static_cast<std::uint8_t>(brake), 0);
 }

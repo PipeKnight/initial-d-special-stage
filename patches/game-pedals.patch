@@ -1,15 +1,17 @@
-The triggers as the game's own analog pedals
+Triggers and wheel pedals as the game's own analog pedals
 
 The controller code of this game takes the buttons as switches. It has gradual pedals too, but fills them from Logitech's USB wheel only; for a
 controller they are always 0. tools/pedals.py puts one question into the translated code at the place where the game reads such a pedal. pedal_value()
-answers it: how far the trigger is down that stands for the button of this pedal, or the game's own 0.
+answers it: how far the trigger or pedal is down that stands for the button of this pedal, or the game's own 0.
 
-Only with PS2_PAD_GAME_PEDALS=1, which the program sets for the layout racing-triggers, together with PS2_PAD_PEDAL_RANGE=1-108,1-108. The window then
-sends a trigger as 1 to 108, and 255 is left to keys and plain buttons. For those the
+Only with PS2_PAD_GAME_PEDALS=1, which the program sets for the layouts racing-triggers and wheel, together with PS2_PAD_PEDAL_RANGE=1-108,1-108. The window then
+sends a trigger or a pedal of the wheel as 1 to 108, and 255 is left to keys and plain buttons. For those the
 answer is always the game's own 0, so they stay switches. The game divides a pedal by 107 and takes everything above as full; the range goes one step
 further, because the value the game keeps can end one step short. Nothing new is recorded or saved: the pressures were in the recordings before.
 
-Test: ps2padtest with PS2_PAD_GAME_PEDALS=1 and with 0.
+In the layout wheel the range used to change the 255 of keys and of the wheel's own Cross button too. Now it is for the pedals only.
+
+Test: ps2padtest in the layouts racing-triggers and wheel, with PS2_PAD_GAME_PEDALS=1 and with 0.
 
 --- a/host/pad_test.cpp
 +++ b/host/pad_test.cpp
@@ -21,7 +23,62 @@ Test: ps2padtest with PS2_PAD_GAME_PEDALS=1 and with 0.
  #include "window.hpp"
  
  #include <SDL.h>
-@@ -275,6 +276,45 @@ int test_wheel() {
+@@ -201,6 +202,10 @@ int test_wheel() {
+         move(w, 0, -32768); key();
+         move(w, 0, 0);
+     };
++    // With the game's own pedals (PS2_PAD_GAME_PEDALS=1) the pedals are spread over 1 to 108, and only they reach the game's pedals.
++    const bool own = ps2::os::env("PS2_PAD_GAME_PEDALS") == "1";
++    const auto spread = [own](int travel) { return own ? 1 + ((travel - 1) * 107 + 127) / 254 : travel; };
++    const auto game = [](int gas, int brake) { return ps2::pedal_value(0x40, 0) == gas && ps2::pedal_value(0x80, 0) == brake; };
+     pump();
+     set_up_pad(0);
+     move(p, 0, 32767);
+@@ -229,19 +234,26 @@ int test_wheel() {
+     move(p, 0, 0);
+     move(p, 1, 0);
+     auto a = poll_state(0);
+-    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == 124 && a[16] == 124 &&
++    check(a[1] == 0x79 && buttons(a) == 0xc000 && a[15] == spread(124) && a[16] == spread(124) && game(own ? a[15] : 0, own ? a[16] : 0) &&
+           !a[19] && !a[20], "simultaneous half pressure, no L2/R2: %d %d", a[15], a[16]);
+     SDL_JoystickSetVirtualButton(w, 3, 1); pump();
+-    check(poll_state(0)[15] == 255 && poll_state(0)[16] == 124, "digital Cross wins over pedal");
++    check(poll_state(0)[15] == 255 && poll_state(0)[16] == spread(124) && game(0, own ? spread(124) : 0), "digital Cross wins over pedal");
+     SDL_JoystickSetVirtualButton(w, 3, 0); pump();
+-    check(poll_state(0)[15] == 124, "analog pressure resumes");
++    check(poll_state(0)[15] == spread(124), "analog pressure resumes");
++    tt_test_keys[SDL_SCANCODE_W] = tt_test_keys[SDL_SCANCODE_S] = 1; pump();
++    check(poll_state(0)[15] == 255 && poll_state(0)[16] == 255 && game(0, 0), "keys win over the pedals and stay switches");
++    tt_test_keys[SDL_SCANCODE_W] = tt_test_keys[SDL_SCANCODE_S] = 0; pump();
++    move(w, 0, -16384);
++    const int turned = poll_state(0)[7];
++    check(turned > 180 && turned < 200 && poll_state(0)[15] == spread(124), "half to the right with the pedals down: %d", turned);
++    move(w, 0, 0);
+     move(p, 0, -32768);
+     move(p, 1, 32767);
+-    check(poll_state(0)[15] == 255 && poll_state(0)[16] == 255, "full pedal pressure");
++    check(poll_state(0)[15] == spread(255) && poll_state(0)[16] == spread(255) && game(own ? 108 : 0, own ? 108 : 0), "full pedal pressure");
+     move(p, 0, 32767);
+     move(p, 1, -32768);
+     a = poll_state(0);
+-    check(!buttons(a) && !a[15] && !a[16], "released pedals");
++    check(!buttons(a) && !a[15] && !a[16] && game(0, 0), "released pedals");
+     for (int i = 0; i < 5; ++i) {
+         const int bits[] = {10,11,13,14,3};
+         SDL_JoystickSetVirtualButton(w, i, 1); pump();
+@@ -262,9 +274,9 @@ int test_wheel() {
+     for (int i = 0; i < 5; ++i) key();
+     move(w, 1, 0);
+     move(w, 1, 32767);
+-    check(buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == 255, "combined throttle");
++    check(buttons(poll_state(0)) == 0x4000 && poll_state(0)[15] == spread(255), "combined throttle");
+     move(w, 1, -32768);
+-    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == 255, "combined brake");
++    check(buttons(poll_state(0)) == 0x8000 && poll_state(0)[16] == spread(255), "combined brake");
+     SDL_JoystickClose(w);
+     SDL_JoystickDetachVirtual(wi); pump();
+     check(!buttons(poll_state(0)) && poll_state(0)[7] == 128, "wheel unplug neutral");
+@@ -275,6 +287,45 @@ int test_wheel() {
      return g_failed ? 1 : 0;
  }
  
@@ -67,7 +124,7 @@ Test: ps2padtest with PS2_PAD_GAME_PEDALS=1 and with 0.
  // PS2_PAD_PEDAL_RANGE: the bytes a game gets from the triggers, alone and together with buttons
  int test_pedal_range(bool racing, int cross_low, int cross_high, int square_low, int square_high) {
      plug(0);
-@@ -718,6 +758,7 @@ int main() {
+@@ -718,6 +769,7 @@ int main() {
      ps2::iop::sio2::reset();
      if (wheel::enabled()) return test_wheel();
      pump();
@@ -75,6 +132,48 @@ Test: ps2padtest with PS2_PAD_GAME_PEDALS=1 and with 0.
      if (int r[4] = {1, 255, 1, 255}; const char *spec = SDL_getenv("PS2_PAD_PEDAL_RANGE")) {
          // PS2_PAD_PEDAL_RANGE_BAD=1: the window code has to refuse this value and keep the whole range
          if (!SDL_getenv("PS2_PAD_PEDAL_RANGE_BAD")) std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]);
+--- a/host/wheel.hpp
++++ b/host/wheel.hpp
+@@ -49,6 +49,7 @@ inline std::vector<Device> devices;
+ inline Profile active, draft;
+ inline std::filesystem::path file;
+ inline bool ready = false, armed = false;
++inline bool by_pedal[2] = {};  // throttle, brake: Cross or Square comes from the pedal now, not from a button or key
+ inline int step = -1;
+ inline std::string notice;
+ inline bool enabled() {
+@@ -193,6 +194,7 @@ inline bool event(const SDL_Event &e, SDL_Window *window) {
+     return true;
+ }
+ inline void read(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &brake, std::uint8_t &gas) {
++    by_pedal[0] = by_pedal[1] = false;
+     if (!ready || step >= 0 || !connected()) { armed = false; return; }
+     auto axis = [](int i) {
+         const auto &b = active.map[i];
+@@ -212,7 +214,7 @@ inline void read(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &brake,
+         if (auto *d = find(b); d && b.index < SDL_JoystickNumButtons(d->handle) &&
+             SDL_JoystickGetButton(d->handle, b.index)) pressed |= 1u << bits[i-4];
+     }
+-    if (throttle && !(pressed & 0x4000)) { gas = throttle; pressed |= 0x4000; }
+-    if (stop && !(pressed & 0x8000)) { brake = stop; pressed |= 0x8000; }
++    if (throttle && !(pressed & 0x4000)) { gas = throttle; pressed |= 0x4000; by_pedal[0] = true; }
++    if (stop && !(pressed & 0x8000)) { brake = stop; pressed |= 0x8000; by_pedal[1] = true; }
+ }
+ } // namespace wheel
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -1038,7 +1038,10 @@ void poll_port(int port) {
+         rumble(port);  // while the game waits its rumble is not sent again, so it stops after 200 ms
+     }
+     if (port == 0) wheel_force::poll(g_window, g_menu.is_open() || g_block_input[port], pressed, lx, r2, l2);
+-    if (port == 0 && wheel::enabled()) l2 = pedal_pressure(true, l2), r2 = pedal_pressure(false, r2);
++    if (port == 0 && wheel::enabled()) {  // buttons and keys keep their 255
++        if (wheel::by_pedal[1]) l2 = pedal_pressure(true, l2);
++        if (wheel::by_pedal[0]) r2 = pedal_pressure(false, r2);
++    }
+     static std::uint64_t last[2] = {~0ull, ~0ull};
+     const std::uint64_t state = pressed | (static_cast<std::uint64_t>(rx) << 16) | (static_cast<std::uint64_t>(ry) << 24) | (static_cast<std::uint64_t>(lx) << 32) |
+                                 (static_cast<std::uint64_t>(ly) << 40) | (static_cast<std::uint64_t>(l2) << 48) | (static_cast<std::uint64_t>(r2) << 56);
 --- a/runtime/include/ps2/generated.hpp
 +++ b/runtime/include/ps2/generated.hpp
 @@ -54,6 +54,9 @@ void stop(Cpu &c, std::uint32_t pc, const char *what);
