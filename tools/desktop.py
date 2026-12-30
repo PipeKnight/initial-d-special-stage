@@ -23,6 +23,7 @@ import disc as discs
 import disc_report
 import entries
 import linux_tools
+import tidy
 import together
 import vectors
 
@@ -41,11 +42,18 @@ PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button 
 LIVE = "game/live.txt"  # in a build whose program was not played enough to know every place where code begins; see tools/entries.py
 
 
+NEED_TOOLS = 8  # exit code for the Windows program: bring back the tools that tidy.py took away, then start me again
+
+
 class WrongDisc(ValueError):
     pass
 
 
 class Running(RuntimeError):
+    pass
+
+
+class ToolsGone(Exception):
     pass
 
 
@@ -133,6 +141,10 @@ class Log:
 
     def __exit__(self, kind, error, trace):
         sys.stdout = self.screen
+        if isinstance(error, ToolsGone):
+            self.file.close()
+            self.path.unlink()  # nothing failed; the setup begins once more
+            return
         if error:
             self.file.write(f"Error: {error}\n")
         self.file.close()
@@ -328,6 +340,36 @@ def warm_card(slot, command, compiler, api="auto"):
     print("Graphics card ready" if ready else f"The graphics card was not prepared, so the first start can take longer; see {log}", flush=True)
 
 
+def starts(slot, command, compiler):
+    """Whether the built game runs at all: one picture with the software renderer."""
+    log = slot / "warm-start.log"
+    try:
+        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
+                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "stopped after 1 frames" in log.read_text(errors="replace")
+
+
+def clean(args, slot, command, compiler):
+    """Once for every finished setup. The game is ready already and stays so, whatever happens here."""
+    note = slot / "tidied.txt"
+    if note.exists():
+        return
+    print("Deleting what only the setup needed", flush=True)
+    gone = tidy.build_files(slot, backend.revision(), lambda: starts(slot, command, compiler))
+    if not gone:
+        print("The files of the build stay, because the game did not start without them", flush=True)
+    portable = args.data_dir / "cache/portable"
+    if os.name == "nt" and Path(compiler).resolve().is_relative_to(portable):  # the tools of the start program, not a compiler of the system
+        tidy.tools(portable, args.setup_dir / "downloads")
+    try:
+        note.write_text("done\n" if gone else "the files of the build are needed\n")
+    except OSError:
+        pass  # a full disk; the next start tries again
+
+
 def runner_command(slot, info, image):
     return [str(slot / RUNNER), str(slot / "game" / info["program"]), "--disc", str(image), info["video"]]
 
@@ -380,9 +422,13 @@ def setup(args):
     image = args.disc
     if slot and installed(slot):
         print("Using the verified build", flush=True)
+        if not args.direct:
+            clean(args, slot, runner_command(slot, info, image), compiler)
         return slot, info, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
+    if os.environ.get("INITIAL_D_TOOLS") == "tidied":
+        raise ToolsGone
     if sys.platform == "linux":
         linux_tools.provide(base, lambda part, text: progress(0.01 + 0.02 * part, text))
         slot, compiler = slot_for(base, elf)
@@ -391,6 +437,9 @@ def setup(args):
     progress(0.03, f"Reading {TITLE} {serial}")
     discs.prepare(source, slot / "game")
     (slot / "ready.json").unlink(missing_ok=True)
+    (slot / "tidied.txt").unlink(missing_ok=True)
+    for rest in ("spare", "spent"):
+        shutil.rmtree(slot / rest, ignore_errors=True)
     places, complete, note = entries.find(elf)
     print(f"This disc is {serial}, version {fields.get('VER', 'not named')}. {note}", flush=True)
     (slot / "game/entries.txt").write_text("".join(f"{place:x}\n" for place in places))
@@ -420,6 +469,7 @@ def setup(args):
     for old in base.glob("*/ready.json"):  # an update leaves the former build unused
         if old.parent != slot and re.fullmatch("[0-9a-f]{20}", old.parent.name):
             shutil.rmtree(old.parent, ignore_errors=True)
+    clean(args, slot, runner_command(slot, info, image), compiler)
     return slot, info, image, compiler
 
 
@@ -505,6 +555,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ToolsGone:
+        sys.exit(NEED_TOOLS)
     except WrongDisc as error:
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)
