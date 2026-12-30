@@ -8,6 +8,7 @@ Initial D: Special Stage (頭文字D Special Stage, SEGA, 2003) for PlayStation 
 
 - **Starting the game twice:** the second start now says that the game is already running. Before, it waited with nothing on the screen until you closed the first one, and looked like a game that doesn't start.
 - **Closing the setup in the middle** no longer leaves compilers running in the background. The next setup goes on where it stopped.
+- **Windows:** the setup no longer stops when the name of a folder on the way to the game's data has certain letters, for example when your user name is Łukasz or Иван.
 - **The setup shows what it is doing** in the last long step too, and every slow step of the compiler appears by itself.
 - **A little less work for the processor:** 3 to 6 % in the four races I counted, drawing not included. Pictures can differ from 1.0.2 in single dots, which you won't see while playing.
 
