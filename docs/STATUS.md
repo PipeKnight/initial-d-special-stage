@@ -143,6 +143,15 @@ The player's setup, the packages and their checks follow the pattern of my other
   * *The start program of 1.0.1*, compiled from its source: started for the game with a console of its own, it hands on an input that Windows refuses with error 50; with an input number that belongs to nothing, error 6. The new one hands on a usable input in all four ways of starting it.
   * *The tools*: with such an input, the check of the compiler, the choice of the processor type, the vector programs, the graphics card step and the start of the game all fail in 1.0.1 and all work now. Both tests run with every build of the packages.
   * Not tried: the whole way from RecompLauncher into the game on such a computer.
+* **The files of 1.0.3** (built from `130fd36` in [run 52635757561](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/52635757561)), tried on the Linux server on 30 December 2026 before the release:
+  * *Packages*: all of them hold the same 259 sources, and only the expected files differ from 1.0.2.
+  * *EXE under Wine*: it accepts a disc of each version and refuses another game. While a stand-in holds the lock of a running game, it refuses a second start with `--direct`, with `--prepare` and by double-click, which shows "The game is already running" in a window.
+  * *Setup*: the original in an empty folder (165 seconds with a compiler cache, 138 vector programs, never more than 14 seconds without news), every setting of the launcher, and the restored 2.00 program. The update over 1.0.2 left the memory card, the keys and the quick save byte for byte the same.
+  * *Second start with the real game*: refused in every way, also after the start program was ended by force. A start after the game had ended worked.
+  * *Drives*: three whole drives, 141 pictures and their sound, are the same as in the check of the vector patches. The old quick save, the stage list and story stage 3 on version 2.00 take the same cycles as with 1.0.2. Of their 430 pictures 241 are the same. The others differ in small spots, at worst 232 of 229,376 pixels clearly. No vector program was compiled late.
+  * *Sound*: a whole race on Akagi, 190 seconds, is byte for byte that of 1.0.2.
+  * *Graphics card*: window, full screen, and a change from 1x to 2x and back in the middle of a race, on an NVIDIA card with Vulkan.
+  * *Not tried*: the setup and the game on a real Windows PC or Mac, the start from RecompLauncher on Windows, the change for the older shader compiler (FXC), and speed.
 * **The published files of 1.0.2** ([release](https://github.com/PipeKnight/initial-d-special-stage/releases/tag/v1.0.2) of 29 December 2026, built from `fc488c9`), tried on the Linux server before the release:
   * *Packages*: all of them hold the same sources, and only the expected files differ from 1.0.1. The EXE under Wine accepts a disc of each version and refuses another game.
   * *Setup*: the original in an empty folder (414 seconds, 138 vector programs), every setting of the launcher, and the restored 2.00 program. The update over 1.0.1 left the memory card, the keys and the quick save byte for byte the same.

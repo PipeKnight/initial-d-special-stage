@@ -42,7 +42,8 @@ The quick menu holds quick saves, picture, resolution, keys and quit. For analog
 
 **I have not played this version by hand.** A player drove races in Legend of the Streets, story and time attack with 0.1.1 on Windows 11 and said it ran fine, except for the controller. Test programs did the rest on a Linux server, without a real screen:
 
-- **Starting twice and closing the setup:** with the real game on Linux. On Windows 11 only with made-up programs.
+- **The finished files of this version**, on Linux: a whole setup in an empty folder, every setting of the launcher, and an update from 1.0.2 that left the memory card, the keys and the quick save as they were. A whole race sounds exactly the same as in 1.0.2. The resolution changed from 1x to 2x and back in the middle of a race.
+- **Starting twice and closing the setup:** with the real game on Linux. On Windows 11 only with made-up programs. The message window of the Windows version appeared under Wine.
 - **Less work for the processor:** nine whole drives on each of three processor types (AVX2, SSE4.1 and SSE2). All three give the same pictures and exactly the same sound. Against a test build without this change, 258 of 391 pictures differ in single dots, and nothing is missing or in another place.
 - **The start on Windows**, with 1.0.2: on Windows 11 with a made-up program in place of the game. **Nobody has tried the whole way from RecompLauncher into the game on a Windows PC with the error above yet.** If it still doesn't start for you, please tell me.
 - **Not tried:** the change of 1.0.2 for the older shader compiler (FXC), and the progress line with the real download on Windows.
