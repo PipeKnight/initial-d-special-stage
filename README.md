@@ -38,9 +38,20 @@ a race unseen, so that nothing has to be compiled during play. That takes severa
 without Clang, CMake, Ninja and the SDL2 development files, such as SteamOS, downloads 320 MB of build tools into the data folder; they take
 1.5 GB there and change nothing in the system. If the data folder's path has characters such as `:` `,` `[` in it, the tools go to
 `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place. Later starts go straight to the game. If something fails, the newest file in the folder `logs`
-says why. Keep the image where it is. Memory card, keys, quick saves and logs are kept in the data folder:
-`%LOCALAPPDATA%\InitialDSpecialStageRecomp`, `~/.local/share/InitialDSpecialStageRecomp` or
-`~/Library/Application Support/InitialDSpecialStageRecomp`.
+says why. Keep the image where it is.
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game, on Windows about 1.5 GB. Deleting it
+removes the game. The program says at the start where it is.
+
+- **Windows, from 1.0.4 on:** the first start asks for the folder, shows the free space of the drive and suggests `InitialDSpecialStageRecomp` beside the program.
+  If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\InitialDSpecialStageRecomp`. To move it, hold Shift while you start the program, or
+  start it with `--move`. A small file `InitialDSpecialStageRecomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists
+  where everything is.
+- **Linux:** `~/.local/share/InitialDSpecialStageRecomp`.
+- **macOS:** `~/Library/Application Support/InitialDSpecialStageRecomp`.
+- **RecompLauncher** says itself where the folder is, and nothing changes there.
+
+On Linux and macOS, `INITIAL_D_DATA` or `--data-dir` names another folder. Graphics drivers keep their own stores of finished graphics programs elsewhere.
 
 - **Keyboard:** W or Space accelerates, S or B brakes, A and D or the arrow keys steer, Q and E change gear, C changes the view and Escape pauses. In the menus the arrow keys
   move, Enter chooses and Backspace goes back. These keys are new in 1.0.0; a `keys.ini` with changed keys stays as it is.
