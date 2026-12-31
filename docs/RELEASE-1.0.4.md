@@ -1,5 +1,3 @@
-**Draft until the finished files of 1.0.4 are checked.**
-
 **You choose the folder on Windows, triggers and pedals work by degrees, and F1 has display settings.**
 
 ### What it is
@@ -47,9 +45,10 @@ The quick menu holds quick saves, picture, resolution, display settings, keys an
 
 **I have not played this version by hand.** A player drove races in Legend of the Streets, story and time attack with 0.1.1 on Windows 11 and said it ran fine, except for the controller. Test programs did the rest on a Linux server, without a real screen:
 
-- **The folder on Windows, moving and the clean-up**, with the real game and an earlier build of this version: under Wine, a program that runs Windows programs on Linux. An installation of 1.0.3 was found, updated and moved to another drive, and the game started there without a new setup. Memory card, keys and quick saves stayed the same. On Linux the clean-up left 56 of 257 MB. Not tried on a real Windows PC with the game.
+- **The finished files of this version**, on Linux: the setup from the disc in an empty folder, a start with every setting of RecompLauncher, and the update over 1.0.3, which left memory card, keys and quick save the same. Whole drives with buttons look, sound and run exactly as with 1.0.3. Version 2.00 was set up too, and a recorded story stage runs as before.
+- **The folder on Windows, moving and the clean-up**, with the real game and the finished EXE: under Wine, a program that runs Windows programs on Linux. An installation of 1.0.3 was found and updated, and the clean-up left 441 of 1,311 MB. It was moved to another drive, into a folder named "José [2] Ł Ж", and the game started there without a new setup. Memory card, keys and quick save stayed the same. Not tried on a real Windows PC with the game.
 - **Triggers and pedals:** the car's speed at a quarter, half, three quarters and full, for accelerator and brake, on versions 1.01 and 2.00. A test program won the third story stage with half-pressed triggers in between. A recorded race with buttons is exactly the same as before. All with virtual controllers.
-- **Display settings:** with real keys in a window on Linux, and "Less input lag" on and off in the real game on an NVIDIA card, without a hang. Without a choice a recorded race is exactly the same as with 1.0.3. I have not measured how much delay the setting saves in this game.
+- **Display settings:** with real keys in a window on Linux, and "Less input lag" and VSync on and off in the real game on an NVIDIA card, without a hang. Without a choice a recorded race is exactly the same as with 1.0.3. I have not measured how much delay the setting saves in this game.
 - **Closing the game:** with the real game on Linux, closed and ended by force while three compilers were at work. Before, all three were still there a second later; now none is. Not tried on a Mac with the game.
 - **Folder names with special letters**, with 1.0.3: the Windows version set the real game up and started it under Wine in a folder named "José Ł Ж". Not tried on a real Windows PC with such a user name.
 - **Less work for the processor**, with 1.0.3: nine whole drives on each of three processor types gave the same pictures and exactly the same sound.
