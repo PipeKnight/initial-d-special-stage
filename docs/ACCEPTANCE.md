@@ -12,7 +12,7 @@ Every item is open until a dated result names the disc image and build.
 - [ ] 4:3 original presentation, resolution and API fallback
 - [ ] Classic pad, racing triggers, wheel
 - [x] Setup from the disc through the packaged entry point, with every setting of the launcher profile (2026-12-24, `51f436c3`, Linux, no screen)
-- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit ([run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152), 9e3f021; for 0.1.3 [run 51978209292](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51978209292), c7128b5; for 1.0.2 [run 52483837611](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/52483837611), fc488c9)
+- [x] Windows x64, Linux x64 and macOS arm64 packages from one commit ([run 51643114152](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51643114152), 9e3f021; for 0.1.3 [run 51978209292](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/51978209292), c7128b5; for 1.0.2 [run 52483837611](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/52483837611), fc488c9; for 1.0.3 [run 52686409109](https://github.com/PipeKnight/initial-d-special-stage/actions/runs/52686409109), 0fda000)
 - [x] Setup from the disc and first pictures with the Windows package's scripts, Python and compiler (2026-12-24, `51f436c3`, under Wine, not the EXE itself)
 - [x] Setup, first start and races on a real Windows PC (0.1.1 on Windows 11, a player's report at RecompLauncher, 2026-12-26)
 - [x] Version 2.00: setup, a won battle, save, restart and load (2026-12-28, translated disc `adab6c33` and the same with the restored original program `a4d4587c`, Linux)

@@ -12,7 +12,7 @@ No game data is included: no game code, sound or BIOS files, and no artwork exce
 
 ## Download
 
-Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.3; [its notes](docs/RELEASE-1.0.3.md) say what changed.
+Finished versions are on the [releases page](https://github.com/PipeKnight/initial-d-special-stage/releases). The current version is 1.0.4; [its notes](docs/RELEASE-1.0.4.md) say what changed.
 
 | System | File | Needed first |
 | --- | --- | --- |
