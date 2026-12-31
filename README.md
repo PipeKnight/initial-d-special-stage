@@ -55,7 +55,8 @@ On Linux and macOS, `INITIAL_D_DATA` or `--data-dir` names another folder. Graph
 
 - **Keyboard:** W or Space accelerates, S or B brakes, A and D or the arrow keys steer, Q and E change gear, C changes the view and Escape pauses. In the menus the arrow keys
   move, Enter chooses and Backspace goes back. These keys are new in 1.0.0; a `keys.ini` with changed keys stays as it is.
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit.
+- **Display settings** in F1 holds full screen, window size, VSync, less input lag and the pictures a second. A change counts at once and is kept in `keys.ini`. With VSync off each picture is shown without waiting for the screen, so it may tear. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync on` or `off` at the start wins over the menu, which then says so.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them. If a pad has an X-input mode, that one is always known.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. Half a trigger is half throttle or half braking; on the PS2 only a steering wheel could do that. The pedals of a wheel are gradual as well with `--controls wheel`. Buttons and keys are either pressed or not, as on the PS2.
