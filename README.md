@@ -43,7 +43,7 @@ says why. Keep the image where it is.
 **The data folder** holds everything of the game: memory card, keys, quick saves, logs, the compiler and the compiled game. On Windows it takes about 0.5 GB
 after the setup, which needs 2.5 GB free while it runs. Deleting the folder removes the game. The program says at the start where it is.
 
-- **Windows, from 1.0.4 on:** the first start asks for the folder, shows the free space of the drive and suggests `InitialDSpecialStageRecomp` beside the program.
+- **Windows, from 1.0.4 on:** the first start also asks for the folder, shows the free space of the drive and suggests `InitialDSpecialStageRecomp` beside the program.
   If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\InitialDSpecialStageRecomp`. To move it, hold Shift while you start the program, or
   start it with `--move`. A small file `InitialDSpecialStageRecomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program finds it. `--where` lists
   where everything is.
@@ -55,6 +55,9 @@ On Linux and macOS, `INITIAL_D_DATA` or `--data-dir` names another folder. Graph
 
 - **Keyboard:** W or Space accelerates, S or B brakes, A and D or the arrow keys steer, Q and E change gear, C changes the view and Escape pauses. In the menus the arrow keys
   move, Enter chooses and Backspace goes back. These keys are new in 1.0.0; a `keys.ini` with changed keys stays as it is.
+- **Windows, from 1.0.5 on:** started without options, the program shows a window with the disc image, full screen, resolution, VSync, controls and graphics interface, and
+  remembers them. "As set in the F1 menu" leaves a choice to the game's own menu. Switched off, the window comes back when you hold Ctrl while you start the program, or start it
+  with `--settings`.
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit.
 - **Display settings** in F1 holds full screen, window size, VSync, less input lag and the pictures a second. A change counts at once and is kept in `keys.ini`. With VSync off each picture is shown without waiting for the screen, so it may tear. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync on` or `off` at the start wins over the menu, which then says so.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
