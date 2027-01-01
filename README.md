@@ -95,6 +95,8 @@ The button layouts of controllers that SDL does not know come from the community
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
 [zlib licence](third_party/gamecontrollerdb/LICENSE). That a controller gets its old port back comes from the Rumble Racing port.
 
+That the resolution Auto waits for the compiler comes from my TOCA Race Driver 3 port (`61414bf`), by way of my WRC II Extreme port.
+
 The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
 [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
 package keeps its own licence.
