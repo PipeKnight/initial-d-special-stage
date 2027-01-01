@@ -271,7 +271,7 @@ class Launcher {
                 Environment.SetEnvironmentVariable("PSModulePath", Path.Combine(Path.GetDirectoryName(powershell), "Modules"));
                 int status = InstallTools(powershell, tmp, portable, play);
                 if (status != 0) throw new InvalidOperationException("The build tools could not be installed; see the messages above.");
-                if (!play) File.Delete(tidied);  // only now, so that a finished game still starts when the tools could not be fetched
+                if (!play && File.Exists(tidied)) File.Delete(tidied);  // only now, so that a finished game still starts when the tools could not be fetched
             }
             string python = Path.Combine(portable, @"python\python.exe");
             if (!File.Exists(python)) throw new InvalidOperationException("The game is not prepared yet; run --prepare");

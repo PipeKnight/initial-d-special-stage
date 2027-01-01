@@ -120,3 +120,5 @@ vu1-add-immediate-guard.patch
 game-pedals.patch
 display-settings.patch
 stop-compilers.patch
+disc-beside.patch
+slow-second-parts.patch
