@@ -202,17 +202,21 @@ def environment(slot, compiler, api="auto"):
 
 
 def watch(command, env, stream, look, timeout=3600):
-    """together.run() that calls look() once a second while the program runs."""
+    """together.run() that calls look() once a second while the program runs. What look() returns is how far the program is. The program is ended only after
+    timeout seconds without a change there and without a new line in its log, never because it takes long in all: a slow computer may need hours.
+    The seconds are counted here and not read from the clock, which goes on while a laptop sleeps."""
     with together.started(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as part:
-        end = time.monotonic() + timeout
+        seen, still = None, 0
         while True:
             try:
                 status = part.wait(1)
                 break
             except subprocess.TimeoutExpired:
-                if time.monotonic() > end:
-                    raise
-            look()
+                pass
+            now = look(), os.fstat(stream.fileno()).st_size
+            seen, still = now, still + 1 if now == seen else 0
+            if still >= timeout:
+                raise subprocess.TimeoutExpired(command, timeout)
     if status:
         raise subprocess.CalledProcessError(status, command[0])
 
@@ -270,15 +274,17 @@ def warm(slot, command, compiler, program, jobs=2):
                 if name not in ROUTES:
                     return
                 made = max(shown, min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total))  # a library is uncounted for a moment
-                picture = max(reached, picture_reached(Path(temp)))
+                last = picture_reached(Path(temp))
+                picture = max(reached, last)
                 if made > shown:
                     text = f"Preparing the vector programs, {made} of {total}"
                 elif picture > reached and time.monotonic() - news >= QUIET:  # the race goes on when all programs are ready
                     text = f"Playing the start of a race unseen, picture {picture} of {frames}"
                 else:
-                    return
+                    return made, last  # nothing to say yet, but watch() has to know
                 shown, reached, news = made, picture, time.monotonic()
                 progress(0.75 + 0.11 * made / max(total, 1) + 0.11 * picture / frames, text)
+                return made, last
             with log.open("wb") as stream:
                 watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
                        "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses], env, stream, look)

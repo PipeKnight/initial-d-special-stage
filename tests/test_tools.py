@@ -647,8 +647,56 @@ class Player(unittest.TestCase):
         self.assertEqual(re.findall(r"game, (\d) of 900", said.getvalue()), ["1", "2", "3"])
 
     def test_a_program_that_never_ends_is_stopped(self):
-        with self.assertRaises(subprocess.TimeoutExpired):
-            desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, subprocess.DEVNULL, lambda: None, timeout=1)
+        with tempfile.TemporaryFile() as log, self.assertRaises(subprocess.TimeoutExpired):
+            desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, log, lambda: None, timeout=1)
+
+    def test_only_a_standstill_ends_a_long_step(self):
+        """A made-up program that takes more than two hours, with a made-up clock. Every sign of life counts, the time in all never does."""
+        clock = [0]
+
+        class Part:
+            def wait(self, seconds):
+                clock[0] += seconds
+                if clock[0] < 7300:
+                    raise subprocess.TimeoutExpired("made up", seconds)
+                return 0
+
+        def run(look):
+            clock[0] = 0
+            with mock.patch.object(desktop.together, "started", lambda *a, **k: contextlib.nullcontext(Part())), mock.patch.object(desktop.time, "monotonic", lambda: clock[0]):
+                desktop.watch(["made up"], None, log, look)
+
+        def line():
+            if clock[0] % 100 == 0:
+                log.write(b"a line\n")
+                log.flush()
+        with tempfile.TemporaryFile() as log:
+            with self.subTest("a picture every 100 seconds"):
+                run(lambda: clock[0] // 100)
+            with self.subTest("a line in the log every 100 seconds"):
+                run(line)
+            with self.subTest("stands still after 500 seconds"), self.assertRaises(subprocess.TimeoutExpired):
+                run(lambda: min(clock[0] // 100, 5))
+            self.assertEqual(clock[0], 500 + 3600)
+
+    def test_every_picture_and_program_counts_as_a_sign_of_life(self):
+        """Also within the seconds in which the setup says nothing new."""
+        seen = []
+
+        def watch(command, env, stream, look):
+            temp = Path(command[command.index("--game-dir") + 1])
+            work = slot / "vu/work-1/src"
+            work.mkdir(parents=True)
+            (work / "vu1_a.cpp").write_text("void vu1_a(Vu0Regs &r, std::uint8_t *mem) {\n")
+            for step in (lambda: None, lambda: (temp / "frame_000100.ppm").touch(), (work / "vu1_a.o").touch, lambda: (temp / "frame_000200.ppm").touch(), lambda: None):
+                step()
+                seen.append(look())
+            raise InterruptedError
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            slot = Path(temp)
+            with mock.patch.object(desktop, "watch", watch), mock.patch.object(desktop.vectors, "images", lambda program: [("a", b""), ("b", b"")]), self.assertRaises(InterruptedError):
+                desktop.warm(slot, ["made up"], "clang++", b"")
+        self.assertEqual(seen, [(0, 0), (0, 100), (1, 100), (1, 200), (1, 200)])
 
     def test_the_setup_counts_the_vector_programs_that_were_made(self):
         """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
