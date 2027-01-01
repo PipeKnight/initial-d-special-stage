@@ -8,10 +8,10 @@ card's own time for a submit, and each wait with its sum and its longest. Anothe
 Shared patch of my PlayStation 2 ports, placed here by exact text. Test: ps2secondpartstest (no window, no game data).
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index eafd1dd..37f7589 100644
+index 4fd19ba..17f7a79 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -246,6 +246,10 @@ if(NOT EMSCRIPTEN)
+@@ -242,6 +242,10 @@ if(NOT EMSCRIPTEN)
      # the speed of the game without a sound device (no game data): cmake --build build --target ps2frameclocktest
      add_executable(ps2frameclocktest EXCLUDE_FROM_ALL tests/frame_clock.cpp)
      target_include_directories(ps2frameclocktest PRIVATE host)
@@ -218,7 +218,7 @@ index 0000000..607b84d
 +
 +}  // namespace ps2::second
 diff --git a/runtime/src/disc.cpp b/runtime/src/disc.cpp
-index 189633e..0a2c0e6 100644
+index 8820cf7..35a13b3 100644
 --- a/runtime/src/disc.cpp
 +++ b/runtime/src/disc.cpp
 @@ -2,6 +2,7 @@
@@ -226,34 +226,22 @@ index 189633e..0a2c0e6 100644
  #include "ps2/hitch.hpp"
  #include "ps2/os.hpp"
 +#include "ps2/second_parts.hpp"
- #include "disc_beside.hpp"
  #include "disc_folder.hpp"
  #include "load_stats.hpp"
-@@ -204,7 +205,11 @@ bool read(std::uint32_t sector, std::uint32_t count, void *out) {
+ 
+@@ -184,7 +185,11 @@ bool read(std::uint32_t sector, std::uint32_t count, void *out) {
      const std::size_t want = static_cast<std::size_t>(count) * kSector;
      if (cost::on()) cost::g_disc_bytes += want;
      const auto started = hitch::on() ? hitch::Clock::now() : hitch::Clock::time_point{};
--    const std::size_t got = from_image(static_cast<std::uint64_t>(sector) * kSector, out, want);
+-    const std::size_t got = g_reader(static_cast<std::uint64_t>(sector) * kSector, out, want);
 +    std::size_t got;
 +    {
 +        const second::Timer reading(second::disc);
-+        got = from_image(static_cast<std::uint64_t>(sector) * kSector, out, want);
++        got = g_reader(static_cast<std::uint64_t>(sector) * kSector, out, want);
 +    }
      if (hitch::on()) {  // PS2_HITCH_LOG=<ms>: a disc read that held the game up (one third of the limit, since a frame has other work too)
          const double ms = hitch::ms_since(started);
          if (ms > hitch::threshold_ms() / 3) std::fprintf(stderr, "[hitch] disc read of %u sectors at sector %u (%.1f MB) took %.1f ms\n", count, sector, want / 1048576.0, ms);
-@@ -263,7 +268,10 @@ bool ready(std::uint32_t sector, std::uint32_t count) {
-     static std::uint32_t said = 0;
-     static std::uint64_t late_offset = ~0ull;
-     static std::chrono::steady_clock::time_point since;
--    const auto answer = g_beside->due(offset, bytes, kDiscPatience);
-+    const auto answer = [&] {
-+        const second::Timer waiting(second::disc);
-+        return g_beside->due(offset, bytes, kDiscPatience);
-+    }();
-     if (answer == Beside::Due::late && said++ < 20) {
-         late_offset = offset;
-         since = std::chrono::steady_clock::now();
 diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
 index 7f44c10..226496f 100644
 --- a/runtime/src/gs/gpu/gpu.cpp
