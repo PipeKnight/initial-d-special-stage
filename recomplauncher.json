@@ -49,6 +49,14 @@
         {"label": "On", "args": ["--vsync", "on"]},
         {"label": "Off", "args": ["--vsync", "off"]}
       ]
+    },
+    {
+      "id": "intro", "label": "Logos and opening film", "in": "args",
+      "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
+        {"label": "Skip", "args": ["--skip-intro", "on"]},
+        {"label": "Show", "args": ["--skip-intro", "off"]}
+      ]
     }
   ],
   "saves": ["{data}/InitialD.ps2", "{data}/keys.ini"],

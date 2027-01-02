@@ -62,8 +62,10 @@ def system_tools():
     if compiler:
         try:
             test = subprocess.run([compiler, "-x", "c++", "-", "-o", os.devnull, "-lSDL2"], input="#include <vector>\n#include <SDL2/SDL.h>\n#undef main\n"
-                                  "int main() { return std::vector<int>(1).size() + SDL_WasInit(0); }\n", capture_output=True, text=True, timeout=120)
+                                  "int main() { return std::vector<int>(1).size() + SDL_WasInit(0); }\n", capture_output=True, text=True, timeout=900)
             works = not test.returncode
+        except subprocess.TimeoutExpired:
+            works = True  # slow is not missing: a busy computer took longer than two minutes, and the setup downloaded 320 MB for nothing
         except (OSError, subprocess.SubprocessError):
             works = False
         if not works:

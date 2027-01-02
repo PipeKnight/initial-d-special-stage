@@ -84,6 +84,13 @@ class LinuxTools(unittest.TestCase):
         self.assertFalse(tools.use(self.temp / NAME))
         self.assertEqual((Server.asked, os.environ["PATH"], self.lines), ([], path, []))
 
+    def test_a_slow_compiler_is_not_a_missing_one(self):
+        words = "the C++ and SDL2 development files"
+        for said, missing in ((tools.subprocess.TimeoutExpired("clang++", 900), False), (OSError("no"), True), (mock.Mock(returncode=1), True), (mock.Mock(returncode=0), False)):
+            what = {"side_effect": said} if isinstance(said, Exception) else {"return_value": said}
+            with mock.patch.object(tools.shutil, "which", return_value="/made/up/tool"), mock.patch.object(tools.subprocess, "run", **what):
+                self.assertEqual(words in tools.system_tools(), missing, said)
+
     def test_missing_tools_are_fetched_once_and_leave_no_copies(self):
         Server.breaks = 2
         self.assertTrue(self.provide())

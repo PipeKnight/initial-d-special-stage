@@ -498,6 +498,8 @@ def play(args, slot, info, image, compiler):
         env["PS2_SDL_RENDERER"] = "1"
     if args.vsync:
         env.update(PS2_PRESENT_MODE="fifo" if args.vsync == "on" else "immediate", SDL_RENDER_VSYNC="1" if args.vsync == "on" else "0")
+    if args.skip_intro:
+        env["PS2_SKIP_INTRO"] = "1" if args.skip_intro == "on" else "0"
     if args.scale == "low-spec":
         env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_NO_VU_THREAD="1", PS2_HW_CHECK_THREADS="0", PS2_VU_LIVE_JOBS="1")
     elif args.scale:
@@ -536,6 +538,7 @@ def main():
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")
     p.add_argument("--vsync", choices=("on", "off"))
+    p.add_argument("--skip-intro", choices=("on", "off"), help="straight to the title, without the logos and the film; default: the choice in the F1 menu")
     p.add_argument("--no-card", action="store_true")
     p.add_argument("--frames", type=int, help="stop after this many frames")
     args = p.parse_args()

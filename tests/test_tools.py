@@ -131,7 +131,7 @@ class Input(unittest.TestCase):
             slot = Path(temp)
             (slot / "game").mkdir()
             (slot / "game/TEST.ELF").write_bytes(b"made up")
-            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", size=None, presentation="standard", vsync=None,
+            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", size=None, presentation="standard", vsync=None, skip_intro=None,
                                       scale=None, fullscreen=False, no_card=True, frames=None)
             game = [sys.executable, "-I", "-c", "print('the game runs')"]
 
@@ -441,7 +441,7 @@ class Player(unittest.TestCase):
     def test_every_choice_of_the_start_window_is_an_option(self):
         import shlex
         lists = re.findall(r"new StartWindow\.Setting\((.*?)\)[,)]", (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"), re.S)
-        self.assertEqual(len(lists), 5)
+        self.assertEqual(len(lists), 6)
         for setting in lists:
             choices = [(c + "|").split("|")[:2] for c in re.findall(r'"([^"]*)"', setting)[2:]]
             self.assertEqual([options for _, options in choices].count(""), 1, setting)
