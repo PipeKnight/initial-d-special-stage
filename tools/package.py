@@ -252,6 +252,18 @@ def linux(stage, app, output, cache):
     return [image, bundle]
 
 
+def hdiutil(*command, tries=3, pause=5):
+    """Apple's tool for disk images. On GitHub's Macs it now and then fails once for no lasting reason. Without -quiet, so that the log has its message."""
+    for left in reversed(range(tries)):
+        try:
+            return run("hdiutil", *command)
+        except subprocess.CalledProcessError as error:
+            if not left:
+                raise
+            print(f"hdiutil {command[0]}: exit {error.returncode}, again in {pause} seconds", flush=True)
+            time.sleep(pause)
+
+
 def macos(stage, app, output):
     folder = stage / "distribution"
     contents = folder / f"{NAME}.app/Contents"
@@ -268,12 +280,12 @@ def macos(stage, app, output):
     run("codesign", "--force", "--sign", "-", contents.parent)
     run("codesign", "--verify", "--strict", contents.parent)
     image, bundle, mount = output / f"{NAME}-macOS-arm64.dmg", output / f"{NAME}-macOS-arm64.zip", stage / "mount"
-    run("hdiutil", "create", "-quiet", "-ov", "-volname", NAME, "-srcfolder", folder, "-format", "UDZO", image)
-    run("hdiutil", "attach", "-quiet", "-readonly", "-nobrowse", "-mountpoint", mount, image)
+    hdiutil("create", "-ov", "-volname", NAME, "-srcfolder", folder, "-format", "UDZO", image)
+    hdiutil("attach", "-readonly", "-nobrowse", "-mountpoint", mount, image)
     try:
         smoke(mount / f"{NAME}.app/Contents/MacOS" / NAME, stage)
     finally:
-        run("hdiutil", "detach", "-quiet", mount)
+        hdiutil("detach", mount)
     with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(PROFILE, PROFILE.name)
         for file in sorted(contents.rglob("*")):

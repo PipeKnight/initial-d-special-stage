@@ -103,7 +103,11 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           mount="$RUNNER_TEMP/ids-dmg"
-          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$mount" local/packages/InitialDSpecialStage-macOS-arm64.dmg
+          for left in 2 1 0; do  # as in tools/package.py: now and then it fails once
+            hdiutil attach -readonly -nobrowse -mountpoint "$mount" local/packages/InitialDSpecialStage-macOS-arm64.dmg && break
+            [ "$left" != 0 ]
+            sleep 5
+          done
           trap 'hdiutil detach -quiet "$mount"' EXIT
           diff -r "$mount/InitialDSpecialStage.app" local/check/InitialDSpecialStage.app
           # The entry program is the only compiled file; the player's Mac compiles the rest.

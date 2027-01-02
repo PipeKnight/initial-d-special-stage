@@ -515,6 +515,19 @@ class Player(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "before its modules are loaded"):
                 package.portable_installer(Path(temp))
 
+    def test_a_disk_image_gets_three_tries(self):
+        import package
+        error = subprocess.CalledProcessError(1, "hdiutil")
+        for results, good in (([None], True), ([error, None], True), ([error, error, None], True), ([error] * 3, False)):
+            with mock.patch.object(package, "run", side_effect=results) as run, mock.patch.object(package.time, "sleep") as sleep, contextlib.redirect_stdout(io.StringIO()):
+                if good:
+                    package.hdiutil("attach", "image")
+                else:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        package.hdiutil("attach", "image")
+            self.assertEqual((run.call_count, sleep.call_count), (len(results), len(results) - 1))
+            run.assert_called_with("hdiutil", "attach", "image")
+
     def test_the_version_stands_in_one_place(self):
         import package
         for name in ("Launcher.cs", "appdata.xml"):
