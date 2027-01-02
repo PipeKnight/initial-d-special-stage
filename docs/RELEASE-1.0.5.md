@@ -1,4 +1,5 @@
-<!-- Draft of 1 January 2027. Before it goes out: the list "Still to check before 1.0.5" in STATUS.md, then bring "What I tested" up to date and delete this comment. -->
+**Draft until the finished files of 1.0.5 are checked.**
+
 **A start window with the settings on Windows, a smoother opening film on a slow disk, and a setup that waits for slow computers.**
 
 ### What it is
@@ -50,9 +51,12 @@ The quick menu holds quick saves, picture, resolution, display settings, keys an
 
 **I have not played this version by hand.** A player drove races in Legend of the Streets, story and time attack with 0.1.1 on Windows 11 and said it ran fine, except for the controller. Test programs did the rest on a Linux server, without a real screen:
 
+- **The real disc with an earlier build of this version**, on Linux: the setup of version 1.01 in an empty folder, and that of 2.00 from two images. Five whole drives, one of them on 2.00, have exactly the same pictures and sound as with 1.0.4. An old quick save and the list of stages also look exactly the same.
 - **The start window:** a test on GitHub's Windows machine uses it as a player would, with a made-up program in place of the game: choosing an image, every kind of setting, switching it off and bringing it back. **Not tried yet with the real game, and nobody has used it by hand.**
 - **The slow disk,** on Linux, with a disk that I slowed down on purpose: every tenth read took much longer. In a window the disk held up the opening film 26 times before, and not once now. A recorded story stage has exactly the same pictures and sound on a normal and on a slowed disk, and so does the film. Not tried with a real hard disk that goes to sleep, nor on Windows and a Mac with the game.
 - **Auto:** its rule, with made-up numbers. Not tried in this game on a real graphics card.
+- **Apple's Python:** on a Mac at GitHub with Python 3.9.6, the steps of the setup from compiling to the first start, with a made-up program in place of the game. Not tried with the game.
+- **The folder of another game and the faster start,** on GitHub's Windows machine with made-up files. I measured the delay on a PC with 300 made-up PowerShell modules, with the same installer but without this game: 40.6 seconds before, 0.5 after.
 - **The patient setup:** with a made-up program and a made-up clock. Not tried with a real setup that takes more than an hour.
 - **The folder on Windows, moving and the clean-up**, with 1.0.4: with the real game under Wine, a program that runs Windows programs on Linux. Not tried on a real Windows PC with the game.
 - **Triggers and pedals**, with 1.0.4: the car's speed at a quarter, half, three quarters and full, for accelerator and brake, on versions 1.01 and 2.00. All with virtual controllers.
