@@ -54,8 +54,9 @@ def finish(build, src, compiler):
 
 
 def forget_old_places(build, source):
-    """Go on with a build folder only if it was made from the same sources by the CMake that runs now, because its files name both. The CMake can be another
-    one: with square brackets in the path every start of the Windows program runs a copy of its own, and a package manager moves CMake with every version.
+    """Go on with a build folder only if it was made from the same sources by the CMake and the compiler that run now, because its files name them. Either can be
+    another one: with square brackets in the path every start of the Windows program runs a copy of its own, and a package manager moves CMake with every version.
+    For another compiler CMake would start its cache anew by itself, without the place of the translated game: "unknown target 'ps2run'".
     Finished objects stay where that is possible. (From my Rumble Racing port, 559d0dd; the idea is from WRC 3, 518deb3.)"""
     cache, ninja = build / "CMakeCache.txt", build / "build.ninja"
     said = cache.read_text(encoding="utf-8", errors="replace") if cache.is_file() else ""
@@ -67,6 +68,8 @@ def forget_old_places(build, source):
         same = not used or not now or os.path.samefile(used[1], now)
     except OSError:
         same = False  # it is gone
+    used, now = re.search(r"^CMAKE_CXX_COMPILER:\w+=(.+)$", said, re.M), shutil.which(os.environ.get("CXX", "clang++"))
+    same = same and (not used or not now or os.path.normcase(os.path.normpath(used[1])) == os.path.normcase(os.path.normpath(now)))  # CMake too compares the names
     if not same:  # also if it is still there: the copy of a start that was closed by force may lack files by now
         ninja.unlink(missing_ok=True)
     if said and not ninja.is_file():

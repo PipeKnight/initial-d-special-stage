@@ -400,11 +400,11 @@ class Player(unittest.TestCase):
                 file.parent.mkdir()
                 file.write_text("")
 
-            def left(used, made_from=source, names=("CMakeCache.txt", "a.obj", "build.ninja")):
+            def left(used, made_from=source, names=("CMakeCache.txt", "a.obj", "build.ninja"), compiler=now):
                 shutil.rmtree(folder, ignore_errors=True)
                 folder.mkdir()
                 for name in names:
-                    (folder / name).write_text(f"CMAKE_COMMAND:INTERNAL={used.as_posix()}\nCMAKE_HOME_DIRECTORY:INTERNAL={made_from.as_posix()}\n")
+                    (folder / name).write_text(f"CMAKE_COMMAND:INTERNAL={used.as_posix()}\nCMAKE_CXX_COMPILER:STRING={compiler.as_posix()}\nCMAKE_HOME_DIRECTORY:INTERNAL={made_from.as_posix()}\n")
                 with mock.patch.object(build.shutil, "which", return_value=str(now)):
                     build.forget_old_places(folder, source)
                 return sorted(f.name for f in folder.iterdir()) if folder.exists() else None
@@ -412,6 +412,7 @@ class Player(unittest.TestCase):
             self.assertEqual(left(now), whole)
             self.assertEqual(left(now.parent / "../now/cmake"), whole)  # another name for the same file
             self.assertEqual(left(old), ["a.obj"])  # still there, but not the one that runs now
+            self.assertEqual(left(now, compiler=old), ["a.obj"])  # the same CMake, but the compiler lay elsewhere
             old.unlink()
             self.assertEqual(left(old), ["a.obj"])
             self.assertEqual(left(now, names=whole[:2]), ["a.obj"])  # a compiler check that failed
