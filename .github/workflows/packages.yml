@@ -45,9 +45,16 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Check the folder for temporary files, on a Mac with Apple's own Python too
+        run: python -B tests/scratch_folder.py
       - name: Check the input that the Windows program hands on
         if: runner.os == 'Windows'
         run: python -B tests/windows_launcher.py
+      - name: Check the choice of the game's folder
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests/game_folder.ps1; exit $LASTEXITCODE
       - name: Check where the Windows program puts its files
         if: runner.os == 'Windows'
         timeout-minutes: 10
@@ -117,7 +124,8 @@ jobs:
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build and run the packaged runtime with a made-up program (Linux, macOS)
         if: runner.os != 'Windows'
-        run: python -B tools/check_package.py local/check/support
+        # A Mac runs the setup with Apple's Python 3.9, as many players do.
+        run: ${{ runner.os == 'macOS' && '/usr/bin/python3' || 'python' }} -B tools/check_package.py local/check/support
       - name: Build and run the packaged runtime with a made-up program, using the player's Python (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

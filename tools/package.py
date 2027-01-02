@@ -28,7 +28,7 @@ NAME = "InitialDSpecialStage"
 APP_ID = "io.github.PipeKnight.InitialDSpecialStage"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/pedals.py", "tools/together.py", "tools/tidy.py", "tools/windows-tools.txt", "tools/vectors.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/disc_report.py", "tools/entries.py", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/pedals.py", "tools/scratch.py", "tools/together.py", "tools/tidy.py", "tools/windows-tools.txt", "tools/vectors.py",
          "config/af2ae3185348.entries.txt", "config/a4d4587c5069.entries.txt", "config/entries.marks",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
@@ -50,6 +50,12 @@ def portable_installer(source):
     script = (source / "scripts/portable.ps1").read_text(encoding="utf-8-sig")
     script = script[script.index("param("):]
     script = script.replace("$repo = Split-Path -Parent $PSScriptRoot", "$repo = Split-Path -Parent $Dir")
+    # Every command of the script is from these two. Without this line Windows PowerShell looks through all modules of the computer for the first one, because the
+    # start program gives it an empty list of modules. From my engine ps2nr, f8e0c26
+    quiet = "$ProgressPreference = 'SilentlyContinue'\n"
+    script = script.replace(quiet, quiet + "Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility\n", 1)
+    if "-" in script[script.index("\n)\n"):script.index("Import-Module ")].replace("Set-StrictMode -Version 2", ""):
+        raise RuntimeError("The runtime's tool installer runs a command before its modules are loaded")
     # -Play: only what a finished game needs; tools/tidy.py deletes the rest after the setup
     script = script.replace("param(\n", "param(\n    [switch]$Play,\n", 1)
     script = script[:script.index("    @{ Name = 'mingit'")].rstrip().removesuffix(",") + "\n" + script[script.index(")\n# Space to have free"):]

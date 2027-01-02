@@ -18,7 +18,7 @@ Finished versions are on the [releases page](https://github.com/PipeKnight/initi
 | --- | --- | --- |
 | Windows x64 | `InitialDSpecialStage-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
 | Linux x64 | `InitialDSpecialStage-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
-| macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| macOS 15, Apple Silicon | `InitialDSpecialStage-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, SDL2, for example `brew install python cmake ninja sdl2` and Xcode's command line tools. From 1.0.5 on Apple's own Python 3.9 is enough |
 
 The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such
 as HD Graphics 4400) and older have neither. From 1.0.0 on the game is meant to start there too, but the processor has to draw the picture, and
@@ -94,6 +94,8 @@ fault with cancelled alarms and found the one with cut disc images in [gt4-stati
 The button layouts of controllers that SDL does not know come from the community's
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
 [zlib licence](third_party/gamecontrollerdb/LICENSE). That a controller gets its old port back comes from the Rumble Racing port.
+
+The choice of the game's folder on Windows, the folder for temporary files and the check for Apple's Python come from my engine [ps2nr](https://github.com/PipeKnight/ps2nr) (MIT).
 
 That the resolution Auto waits for the compiler comes from my TOCA Race Driver 3 port (`61414bf`), by way of my WRC II Extreme port.
 

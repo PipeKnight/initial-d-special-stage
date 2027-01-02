@@ -101,6 +101,12 @@ def main():
             for layout in ("racing-triggers", "wheel"):
                 subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                                env=dict(env, PS2_PAD_PROFILE=layout, PS2_PAD_PEDAL_RANGE="1-108,1-108" if on == "1" else "", PS2_PAD_GAME_PEDALS=on))
+        # What the setup does with the finished game: these two gave an error with Apple's Python 3.9, which this runs with on a Mac
+        command = [str(work / desktop.RUNNER), str(program)]
+        desktop.warm_card(work, command, compiler)
+        if not desktop.starts(work, command, compiler):
+            raise SystemExit("The setup's own start of the game failed\n" + (work / "warm-start.log").read_text(errors="replace")[-4000:])
+        print(f"Package: the setup's last steps work with Python {sys.version.split()[0]}")
         listed = args.support.resolve() / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # every 8BitDo entry of the list
         subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=240, stdout=subprocess.DEVNULL,
                        env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"))

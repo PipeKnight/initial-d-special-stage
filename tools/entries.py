@@ -84,7 +84,7 @@ def main():
             if (version == "1.01" or mark not in seen):
                 lines.append(f"{place} {mark}\n")
         seen |= {line.split()[1] for line in lines}
-    MARKS.write_text("".join(lines), newline="\n")
+    MARKS.write_bytes("".join(lines).encode())
     print(len(lines), "places")
 
 

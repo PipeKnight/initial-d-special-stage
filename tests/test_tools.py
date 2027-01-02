@@ -499,6 +499,22 @@ class Player(unittest.TestCase):
                 result = subprocess.run([sys.executable, "-I", "-B", ROOT / name, "--help"], capture_output=True, text=True, env=dict(os.environ, PATH=""))
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_packaged_scripts_work_with_the_python_of_a_mac(self):
+        """Apple's Python is 3.9. Its parts of the library are known by a list; tools/check_package.py runs the scripts with it on GitHub's Mac."""
+        result = subprocess.run([sys.executable, "-B", ROOT / "tests/player_python.py"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_tool_installer_loads_its_modules_before_its_first_command(self):
+        """Otherwise a start on a Windows computer with many PowerShell modules takes up to 40 seconds longer."""
+        import package
+        source = (ROOT / "tools/package.py").read_text(encoding="utf-8")
+        self.assertIn("Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility", source)
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "scripts").mkdir()
+            (Path(temp) / "scripts/portable.ps1").write_text("param(\n    [switch]$Check\n)\n$first = Get-Date\n$ProgressPreference = 'SilentlyContinue'\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "before its modules are loaded"):
+                package.portable_installer(Path(temp))
+
     def test_the_version_stands_in_one_place(self):
         import package
         for name in ("Launcher.cs", "appdata.xml"):

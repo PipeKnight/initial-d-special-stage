@@ -48,6 +48,7 @@ class Report {
     }
 }"""
 INSTALLER = """param($Dir)
+Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility
 New-Item -ItemType Directory -Force "$Dir/python", "$Dir/cmake/bin" | Out-Null
 Copy-Item -LiteralPath $env:TEST_PYTHON "$Dir/python/python.exe"
 exit 0
@@ -362,6 +363,11 @@ def moving_parts(temp, other, report, disc, note, usual, built):
     (full / "photo.jpg").write_text("not ours")
     moving(usual / "inner", "a folder inside the old one is refused", False, message="inside the other")
     moving(other / ("long" * 40), "a path that is too long is refused", False, message="too long")
+    foreign = other / "Another game"
+    foreign.mkdir()
+    (foreign / "About this folder.txt").write_text("Another Game Recomp\n\nEverything of the game is in this folder")
+    moving(foreign / "inside", "a folder inside the one of another game is refused", False, message="the files of another game")
+    check("and nothing is left there", os.listdir(foreign) == ["About this folder.txt"], os.listdir(foreign))
     locked = temp / "locked"
     if not WINE:
         locked.mkdir()
