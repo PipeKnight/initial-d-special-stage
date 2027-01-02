@@ -451,7 +451,15 @@ class Check:
             self.first()
             shutil.copytree(self.args.player, self.data, dirs_exist_ok=True)
             for scale in (1, 4):
-                self.race(scale)
+                try:
+                    self.race(scale)
+                except Stop as error:  # the other race and the exits are worth a look all the same
+                    if self.why:
+                        raise
+                    self.check(f"race-{scale}x went through", False, error)
+                    if self.session and self.session.is_file():
+                        shutil.copy(self.session, self.args.out / f"race-{scale}x-failed.log")
+                    self.end_programs()
             self.exits()
         except (Stop, SystemExit, OSError, subprocess.SubprocessError, ValueError, StopIteration) as error:
             self.check("the check went through", False, self.why or f"{type(error).__name__}: {error}")
